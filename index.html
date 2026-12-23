@@ -36,7 +36,15 @@
         background: transparent;
       }
 
-      /* Static bottom bar matching style reference */
+      /* Force-hide A-Frame VR button on all devices */
+      .a-enter-vr,
+      .a-enter-vr-button,
+      .a-enter-ar,
+      .a-enter-ar-button {
+        display: none !important;
+      }
+
+      /* Bottom bar: hidden until a target is detected, then fades in */
       #town-bar {
         position: fixed;
         left: 12px;
@@ -52,9 +60,22 @@
         align-items: center;
         justify-content: space-between;
         gap: 12px;
-        cursor: pointer;
+        cursor: default;
         user-select: none;
-        transition: transform 0.2s ease, opacity 0.2s ease;
+        opacity: 0;
+        transform: translateY(10px);
+        pointer-events: none;
+        transition: opacity 0.3s ease, transform 0.3s ease;
+      }
+
+      #town-bar.visible {
+        opacity: 1;
+        transform: translateY(0);
+      }
+
+      #town-bar.visible.clickable {
+        cursor: pointer;
+        pointer-events: auto;
       }
 
       #town-bar .bar-main {
@@ -177,14 +198,14 @@
     </style>
   </head>
   <body>
-    <!-- Static Bottom Bar -->
+    <!-- Bottom Bar (fades in when a target is detected) -->
     <div id="town-bar" role="button" aria-label="View town details">
       <div class="bar-main">
-        <span class="pill" id="bar-pill">SCAN</span>
-        <span class="bar-title" id="bar-title">Point camera at a town on the map</span>
+        <span class="pill" id="bar-pill"></span>
+        <span class="bar-title" id="bar-title"></span>
         <span class="bar-dates" id="bar-dates"></span>
       </div>
-      <svg class="bar-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <svg class="bar-chevron" id="bar-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <path d="M8 9l4-4 4 4M8 15l4 4 4-4" stroke-linecap="round" stroke-linejoin="round" />
       </svg>
     </div>
@@ -208,6 +229,7 @@
       color-space="sRGB"
       renderer="colorManagement: true; physicallyCorrectLights: true; antialias: true;"
       vr-mode-ui="enabled: false"
+      xr-mode-ui="enabled: false"
       device-orientation-permission-ui="enabled: false"
     >
       <a-assets>
@@ -262,6 +284,7 @@
           subtitle: "ADELAIDE HILLS • START",
           dates: "DATES: ~ – DECEMBER 28TH",
           description: "Free food and doggy cuddles",
+          allowDetails: false,
           photos: [
             { imgId: "home-maple", src: "./assets/home-maple.jpg", label: "Maple", planeId: "card-home-maple" },
             { imgId: "home-molly", src: "./assets/home-molly.jpg", label: "Molly", planeId: "card-home-molly" },
@@ -437,16 +460,18 @@
         ctx.font = '500 44px "Zilla Slab", Georgia, serif';
         ctx.fillText(town.description, 56, 290);
 
-        // View Details link
-        ctx.font = '600 28px "Zilla Slab", Georgia, serif';
-        ctx.fillStyle = "#4A5244";
-        ctx.fillText("VIEW DETAILS →", 56, 425);
-        ctx.lineWidth = 2.5;
-        ctx.strokeStyle = "#8EA07E";
-        ctx.beginPath();
-        ctx.moveTo(56, 446);
-        ctx.lineTo(295, 446);
-        ctx.stroke();
+        // View Details link (only for targets where allowDetails is not false)
+        if (town.allowDetails !== false) {
+          ctx.font = '600 28px "Zilla Slab", Georgia, serif';
+          ctx.fillStyle = "#4A5244";
+          ctx.fillText("VIEW DETAILS →", 56, 425);
+          ctx.lineWidth = 2.5;
+          ctx.strokeStyle = "#8EA07E";
+          ctx.beginPath();
+          ctx.moveTo(56, 446);
+          ctx.lineTo(295, 446);
+          ctx.stroke();
+        }
 
         return canvas;
       }
@@ -459,6 +484,7 @@
       const barPill = document.getElementById("bar-pill");
       const barTitle = document.getElementById("bar-title");
       const barDates = document.getElementById("bar-dates");
+      const barChevron = document.getElementById("bar-chevron");
 
       const modal = document.getElementById("detail-modal");
       const modalPill = document.getElementById("modal-pill");
@@ -469,18 +495,27 @@
 
       function updateBar(town) {
         if (town) {
+          const isDuplicateTitle =
+            !town.title || town.title.trim().toLowerCase() === town.badge.trim().toLowerCase();
+          const canOpenDetails = town.allowDetails !== false;
+
           barPill.textContent = town.badge;
-          barTitle.textContent = town.title;
-          barDates.textContent = `•  ${town.dates}`;
+          barTitle.textContent = isDuplicateTitle ? "" : town.title;
+          barTitle.style.display = isDuplicateTitle ? "none" : "inline";
+          barDates.textContent = isDuplicateTitle ? town.dates : `•  ${town.dates}`;
+          barChevron.style.display = canOpenDetails ? "block" : "none";
+
+          bar.classList.add("visible");
+          bar.classList.toggle("clickable", canOpenDetails);
+          bar.setAttribute("aria-hidden", "false");
         } else {
-          barPill.textContent = "SCAN";
-          barTitle.textContent = "Point camera at a town on the map";
-          barDates.textContent = "";
+          bar.classList.remove("visible", "clickable");
+          bar.setAttribute("aria-hidden", "true");
         }
       }
 
       bar.addEventListener("click", () => {
-        if (!activeTown) return;
+        if (!activeTown || activeTown.allowDetails === false) return;
         modalPill.textContent = activeTown.badge;
         modalTitle.textContent = activeTown.title;
         modalDates.textContent = activeTown.dates;
