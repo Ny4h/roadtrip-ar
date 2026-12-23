@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+    <title>Southeast Australia Road Trip — AR Map</title>
+
+    <!-- Zilla Slab from Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- A-Frame + MindAR -->
+    <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+
+    <style>
+      :root {
+        --sage: #8ea07e;
+        --paper: #faf9f6;
+        --ink: #222222;
+        --pink: #ec408d;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        font-family: "Zilla Slab", Georgia, serif;
+        background: #000;
+      }
+
+      /* Static bottom bar matching style reference */
+      #town-bar {
+        position: fixed;
+        left: 12px;
+        right: 12px;
+        bottom: 12px;
+        z-index: 20;
+        background: var(--paper);
+        border: 1.5px solid var(--ink);
+        border-radius: 14px;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+        padding: 12px 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        cursor: pointer;
+        user-select: none;
+        transition: transform 0.2s ease, opacity 0.2s ease;
+      }
+
+      #town-bar .bar-main {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+        min-width: 0;
+      }
+
+      #town-bar .pill {
+        background: var(--sage);
+        color: #ffffff;
+        font-weight: 700;
+        font-size: 0.78rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        padding: 5px 14px;
+        border-radius: 999px;
+        white-space: nowrap;
+      }
+
+      #town-bar .bar-title {
+        color: var(--ink);
+        font-weight: 700;
+        font-size: 1rem;
+        letter-spacing: 0.02em;
+      }
+
+      #town-bar .bar-dates {
+        color: var(--ink);
+        font-weight: 500;
+        font-size: 0.92rem;
+        opacity: 0.85;
+      }
+
+      #town-bar .bar-chevron {
+        width: 18px;
+        height: 18px;
+        flex-shrink: 0;
+        color: var(--ink);
+        opacity: 0.7;
+      }
+
+      /* Expandable detail drawer when tapping the bar or card */
+      #detail-modal {
+        position: fixed;
+        inset: 0;
+        z-index: 40;
+        background: rgba(18, 20, 18, 0.55);
+        display: none;
+        align-items: flex-end;
+        justify-content: center;
+        padding: 16px;
+      }
+
+      #detail-modal.open {
+        display: flex;
+      }
+
+      .modal-card {
+        width: 100%;
+        max-width: 460px;
+        background: var(--paper);
+        border: 1.5px solid var(--ink);
+        border-radius: 16px;
+        padding: 20px;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+        color: var(--ink);
+      }
+
+      .modal-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 10px;
+      }
+
+      .modal-close {
+        background: none;
+        border: 1px solid var(--ink);
+        border-radius: 999px;
+        padding: 4px 12px;
+        font-family: "Zilla Slab", serif;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .modal-photos {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-top: 14px;
+      }
+
+      .modal-photos figure {
+        margin: 0;
+        background: #fff;
+        border: 1px solid rgba(34, 34, 34, 0.2);
+        border-radius: 8px;
+        padding: 6px;
+      }
+
+      .modal-photos img {
+        width: 100%;
+        aspect-ratio: 1 / 1;
+        object-fit: cover;
+        border-radius: 4px;
+        display: block;
+      }
+
+      .modal-photos figcaption {
+        text-align: center;
+        font-weight: 600;
+        font-size: 0.85rem;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        margin-top: 6px;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Static Bottom Bar -->
+    <div id="town-bar" role="button" aria-label="View town details">
+      <div class="bar-main">
+        <span class="pill" id="bar-pill">SCAN</span>
+        <span class="bar-title" id="bar-title">Point camera at a town on the map</span>
+        <span class="bar-dates" id="bar-dates"></span>
+      </div>
+      <svg class="bar-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M8 9l4-4 4 4M8 15l4 4 4-4" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+    </div>
+
+    <!-- Detail Modal -->
+    <div id="detail-modal">
+      <div class="modal-card">
+        <div class="modal-header">
+          <span class="pill" id="modal-pill">HOME</span>
+          <button class="modal-close" id="modal-close">Close</button>
+        </div>
+        <h2 id="modal-title" style="margin: 4px 0 4px; font-size: 1.4rem;">Home</h2>
+        <div id="modal-dates" style="font-size: 0.9rem; opacity: 0.75; margin-bottom: 10px;"></div>
+        <p id="modal-desc" style="margin: 0; font-size: 1.05rem; line-height: 1.4;"></p>
+        <div class="modal-photos" id="modal-photos"></div>
+      </div>
+    </div>
+
+    <a-scene
+      mindar-image="imageTargetSrc: ./targets.mind; maxTrack: 1; filterMinCF: 0.001; filterBeta: 0.01; uiScanning: yes;"
+      color-space="sRGB"
+      renderer="colorManagement: true; physicallyCorrectLights: true; antialias: true;"
+      vr-mode-ui="enabled: false"
+      device-orientation-permission-ui="enabled: false"
+    >
+      <a-assets>
+        <img id="home-maple" src="./assets/home-maple.jpg" crossorigin="anonymous" />
+        <img id="home-molly" src="./assets/home-molly.jpg" crossorigin="anonymous" />
+      </a-assets>
+
+      <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+
+      <!-- Target 0: Home -->
+      <a-entity id="target-0" mindar-image-target="targetIndex: 0">
+        <!-- Dashed leader lines from pin to cards (subtle charcoal ink) -->
+        <a-entity id="home-lines"></a-entity>
+
+        <!-- 3D Glossy Magenta Teardrop Map Pin on the Home dot -->
+        <a-entity id="home-pin" position="-0.02 -0.02 0.02" rotation="90 0 0" scale="0.16 0.16 0.16"></a-entity>
+
+        <!-- Top-Left Polaroid: Maple -->
+        <a-plane
+          id="card-home-maple"
+          position="-0.38 0.34 0.03"
+          width="0.40"
+          height="0.48"
+          material="transparent: true; alphaTest: 0.01; side: double;"
+        ></a-plane>
+
+        <!-- Top-Right Summary Info Card: Home -->
+        <a-plane
+          id="card-home-info"
+          position="0.39 0.27 0.04"
+          width="0.48"
+          height="0.34"
+          material="transparent: true; alphaTest: 0.01; side: double;"
+        ></a-plane>
+
+        <!-- Bottom-Right Polaroid: Molly -->
+        <a-plane
+          id="card-home-molly"
+          position="0.33 -0.27 0.03"
+          width="0.40"
+          height="0.48"
+          material="transparent: true; alphaTest: 0.01; side: double;"
+        ></a-plane>
+      </a-entity>
+    </a-scene>
+
+    <script>
+      const TOWNS = {
+        0: {
+          badge: "HOME",
+          title: "HOME",
+          subtitle: "ADELAIDE HILLS • START",
+          dates: "DATES: ~ – DECEMBER 28TH",
+          description: "Free food and doggy cuddles",
+          photos: [
+            { imgId: "home-maple", src: "./assets/home-maple.jpg", label: "Maple", planeId: "card-home-maple" },
+            { imgId: "home-molly", src: "./assets/home-molly.jpg", label: "Molly", planeId: "card-home-molly" },
+          ],
+          infoPlaneId: "card-home-info",
+          pinPos: [-0.02, -0.02, 0.02],
+          lineTargets: [
+            [-0.22, 0.20, 0.015], // toward Maple
+            [0.22, 0.17, 0.015],  // toward Info card
+            [0.19, -0.13, 0.015], // toward Molly
+          ],
+        },
+      };
+
+      // --- 3D Teardrop Map Pin Builder (matches style reference) ---
+      function buildTeardropPin(containerEl) {
+        const shape = new THREE.Shape();
+        shape.moveTo(0, 0);
+        shape.bezierCurveTo(-0.08, 0.18, -0.46, 0.52, -0.46, 0.85);
+        shape.absarc(0, 0.85, 0.46, Math.PI, 0, true);
+        shape.bezierCurveTo(0.46, 0.52, 0.08, 0.18, 0, 0);
+
+        const hole = new THREE.Path();
+        hole.absarc(0, 0.85, 0.18, 0, Math.PI * 2, true);
+        shape.holes.push(hole);
+
+        const extrudeSettings = {
+          depth: 0.14,
+          bevelEnabled: true,
+          bevelSegments: 4,
+          steps: 1,
+          bevelSize: 0.04,
+          bevelThickness: 0.04,
+        };
+
+        const geom = new THREE.ExtrudeGeometry(shape, extrudeSettings);
+        geom.translate(0, 0, -0.07);
+
+        const mat = new THREE.MeshStandardMaterial({
+          color: 0xec408d,
+          roughness: 0.25,
+          metalness: 0.05,
+        });
+
+        const mesh = new THREE.Mesh(geom, mat);
+        // Subtle dark ink outline backing
+        const outlineMat = new THREE.MeshBasicMaterial({ color: 0x222222, side: THREE.BackSide });
+        const outlineMesh = new THREE.Mesh(geom.clone(), outlineMat);
+        outlineMesh.scale.set(1.06, 1.04, 1.12);
+
+        const group = new THREE.Group();
+        group.add(mesh);
+        group.add(outlineMesh);
+        containerEl.setObject3D("mesh", group);
+      }
+
+      // --- Dashed Leader Lines ---
+      function buildDashedLines(containerEl, origin, targets) {
+        const group = new THREE.Group();
+        const mat = new THREE.LineDashedMaterial({
+          color: 0x222222,
+          dashSize: 0.025,
+          gapSize: 0.02,
+          transparent: true,
+          opacity: 0.65,
+        });
+        targets.forEach((pt) => {
+          const geom = new THREE.BufferGeometry().setFromPoints([
+            new THREE.Vector3(...origin),
+            new THREE.Vector3(...pt),
+          ]);
+          const line = new THREE.Line(geom, mat);
+          line.computeLineDistances();
+          group.add(line);
+        });
+        containerEl.setObject3D("mesh", group);
+      }
+
+      // --- Canvas Helpers for Crisp Zilla Slab Cards ---
+      function roundRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+      }
+
+      function applyCanvasTexture(planeEl, canvas) {
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.needsUpdate = true;
+        const mesh = planeEl.getObject3D("mesh");
+        if (mesh) {
+          mesh.material.map = tex;
+          mesh.material.needsUpdate = true;
+        } else {
+          planeEl.addEventListener("loaded", () => applyCanvasTexture(planeEl, canvas), { once: true });
+        }
+      }
+
+      function makePolaroidTexture(imgEl, label) {
+        const canvas = document.createElement("canvas");
+        canvas.width = 600;
+        canvas.height = 720;
+        const ctx = canvas.getContext("2d");
+
+        // Card background + border
+        ctx.fillStyle = "#FAF9F6";
+        roundRect(ctx, 16, 16, 568, 688, 22);
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = "rgba(34, 34, 34, 0.35)";
+        ctx.stroke();
+
+        // Square cover crop of photo
+        const px = 46, py = 46, ps = 508;
+        ctx.save();
+        roundRect(ctx, px, py, ps, ps, 8);
+        ctx.clip();
+        if (imgEl && imgEl.naturalWidth > 0) {
+          const iw = imgEl.naturalWidth;
+          const ih = imgEl.naturalHeight;
+          const side = Math.min(iw, ih);
+          const sx = (iw - side) / 2;
+          const sy = (ih - side) / 2;
+          ctx.drawImage(imgEl, sx, sy, side, side, px, py, ps, ps);
+        }
+        ctx.restore();
+
+        // Caption
+        ctx.fillStyle = "#222222";
+        ctx.font = '600 42px "Zilla Slab", Georgia, serif';
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(label.toUpperCase(), 300, 628);
+
+        return canvas;
+      }
+
+      function makeInfoCardTexture(town) {
+        const canvas = document.createElement("canvas");
+        canvas.width = 760;
+        canvas.height = 540;
+        const ctx = canvas.getContext("2d");
+
+        // Card background + ink border
+        ctx.fillStyle = "#FAF9F6";
+        roundRect(ctx, 16, 16, 728, 508, 26);
+        ctx.fill();
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = "#222222";
+        ctx.stroke();
+
+        // Sage pill badge
+        ctx.fillStyle = "#8EA07E";
+        roundRect(ctx, 56, 62, 260, 82, 41);
+        ctx.fill();
+        ctx.fillStyle = "#FFFFFF";
+        ctx.font = '700 44px "Zilla Slab", Georgia, serif';
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(town.badge, 186, 105);
+
+        // Subtitle
+        ctx.fillStyle = "#222222";
+        ctx.font = '600 28px "Zilla Slab", Georgia, serif';
+        ctx.textAlign = "left";
+        ctx.fillText(town.subtitle, 56, 200);
+
+        // Description
+        ctx.font = '500 44px "Zilla Slab", Georgia, serif';
+        ctx.fillText(town.description, 56, 290);
+
+        // View Details link
+        ctx.font = '600 28px "Zilla Slab", Georgia, serif';
+        ctx.fillStyle = "#4A5244";
+        ctx.fillText("VIEW DETAILS →", 56, 425);
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = "#8EA07E";
+        ctx.beginPath();
+        ctx.moveTo(56, 446);
+        ctx.lineTo(295, 446);
+        ctx.stroke();
+
+        return canvas;
+      }
+
+      // --- UI & Event Wiring ---
+      let activeTown = null;
+      let lostTimer = null;
+
+      const bar = document.getElementById("town-bar");
+      const barPill = document.getElementById("bar-pill");
+      const barTitle = document.getElementById("bar-title");
+      const barDates = document.getElementById("bar-dates");
+
+      const modal = document.getElementById("detail-modal");
+      const modalPill = document.getElementById("modal-pill");
+      const modalTitle = document.getElementById("modal-title");
+      const modalDates = document.getElementById("modal-dates");
+      const modalDesc = document.getElementById("modal-desc");
+      const modalPhotos = document.getElementById("modal-photos");
+
+      function updateBar(town) {
+        if (town) {
+          barPill.textContent = town.badge;
+          barTitle.textContent = town.title;
+          barDates.textContent = `•  ${town.dates}`;
+        } else {
+          barPill.textContent = "SCAN";
+          barTitle.textContent = "Point camera at a town on the map";
+          barDates.textContent = "";
+        }
+      }
+
+      bar.addEventListener("click", () => {
+        if (!activeTown) return;
+        modalPill.textContent = activeTown.badge;
+        modalTitle.textContent = activeTown.title;
+        modalDates.textContent = activeTown.dates;
+        modalDesc.textContent = activeTown.description;
+        modalPhotos.innerHTML = activeTown.photos
+          .map(
+            (p) =>
+              `<figure><img src="${p.src}" alt="${p.label}" /><figcaption>${p.label}</figcaption></figure>`
+          )
+          .join("");
+        modal.classList.add("open");
+      });
+
+      document.getElementById("modal-close").addEventListener("click", () => {
+        modal.classList.remove("open");
+      });
+
+      // Wait for Zilla Slab font + images before drawing card canvases
+      document.addEventListener("DOMContentLoaded", async () => {
+        await document.fonts.ready;
+
+        Object.entries(TOWNS).forEach(([idx, town]) => {
+          buildTeardropPin(document.getElementById("home-pin"));
+          buildDashedLines(document.getElementById("home-lines"), town.pinPos, town.lineTargets);
+
+          // Draw info card
+          const infoEl = document.getElementById(town.infoPlaneId);
+          applyCanvasTexture(infoEl, makeInfoCardTexture(town));
+
+          // Draw Polaroid cards
+          town.photos.forEach((p) => {
+            const imgEl = document.getElementById(p.imgId);
+            const planeEl = document.getElementById(p.planeId);
+            const render = () => applyCanvasTexture(planeEl, makePolaroidTexture(imgEl, p.label));
+            if (imgEl.complete && imgEl.naturalWidth > 0) render();
+            else imgEl.addEventListener("load", render, { once: true });
+          });
+
+          // Target events
+          const targetEl = document.getElementById(`target-${idx}`);
+          targetEl.addEventListener("targetFound", () => {
+            clearTimeout(lostTimer);
+            activeTown = town;
+            updateBar(town);
+          });
+          targetEl.addEventListener("targetLost", () => {
+            lostTimer = setTimeout(() => {
+              activeTown = null;
+              updateBar(null);
+            }, 350);
+          });
+        });
+      });
+    </script>
+  </body>
+</html>
