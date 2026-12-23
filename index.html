@@ -86,6 +86,7 @@
         min-width: 0;
       }
 
+      .pill,
       #town-bar .pill {
         background: var(--sage);
         color: #ffffff;
@@ -120,16 +121,16 @@
         opacity: 0.7;
       }
 
-      /* Expandable detail drawer when tapping the bar or card */
+      /* Stationary details callout styled like the bottom bar */
       #detail-modal {
         position: fixed;
         inset: 0;
         z-index: 40;
-        background: rgba(18, 20, 18, 0.55);
+        background: rgba(18, 20, 18, 0.35);
         display: none;
         align-items: flex-end;
         justify-content: center;
-        padding: 16px;
+        padding: 12px;
       }
 
       #detail-modal.open {
@@ -138,12 +139,14 @@
 
       .modal-card {
         width: 100%;
-        max-width: 460px;
+        max-width: 520px;
+        max-height: 75vh;
+        overflow-y: auto;
         background: var(--paper);
         border: 1.5px solid var(--ink);
-        border-radius: 16px;
-        padding: 20px;
-        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+        border-radius: 14px;
+        padding: 16px 18px;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
         color: var(--ink);
       }
 
@@ -151,49 +154,49 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
+        gap: 10px;
         margin-bottom: 10px;
+      }
+
+      .modal-header-left {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .modal-dates {
+        font-size: 0.9rem;
+        font-weight: 500;
+        opacity: 0.85;
       }
 
       .modal-close {
         background: none;
-        border: 1px solid var(--ink);
+        border: 1.5px solid var(--ink);
         border-radius: 999px;
         padding: 4px 12px;
         font-family: "Zilla Slab", serif;
         font-weight: 600;
+        font-size: 0.82rem;
+        color: var(--ink);
         cursor: pointer;
       }
 
-      .modal-photos {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 10px;
-        margin-top: 14px;
-      }
-
-      .modal-photos figure {
-        margin: 0;
-        background: #fff;
-        border: 1px solid rgba(34, 34, 34, 0.2);
-        border-radius: 8px;
-        padding: 6px;
-      }
-
-      .modal-photos img {
-        width: 100%;
-        aspect-ratio: 1 / 1;
-        object-fit: cover;
-        border-radius: 4px;
-        display: block;
-      }
-
-      .modal-photos figcaption {
-        text-align: center;
-        font-weight: 600;
-        font-size: 0.85rem;
-        letter-spacing: 0.05em;
+      .modal-label {
+        font-size: 0.78rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
         text-transform: uppercase;
-        margin-top: 6px;
+        color: #4a5244;
+        margin: 4px 0 6px;
+      }
+
+      .modal-activities {
+        margin: 0;
+        font-size: 1rem;
+        line-height: 1.45;
+        white-space: pre-line;
       }
     </style>
   </head>
@@ -210,17 +213,18 @@
       </svg>
     </div>
 
-    <!-- Detail Modal -->
+    <!-- Stationary Details Callout -->
     <div id="detail-modal">
       <div class="modal-card">
         <div class="modal-header">
-          <span class="pill" id="modal-pill">HOME</span>
+          <div class="modal-header-left">
+            <span class="pill" id="modal-pill"></span>
+            <span class="modal-dates" id="modal-dates"></span>
+          </div>
           <button class="modal-close" id="modal-close">Close</button>
         </div>
-        <h2 id="modal-title" style="margin: 4px 0 4px; font-size: 1.4rem;">Home</h2>
-        <div id="modal-dates" style="font-size: 0.9rem; opacity: 0.75; margin-bottom: 10px;"></div>
-        <p id="modal-desc" style="margin: 0; font-size: 1.05rem; line-height: 1.4;"></p>
-        <div class="modal-photos" id="modal-photos"></div>
+        <div class="modal-label">Activities &amp; Details</div>
+        <p class="modal-activities" id="modal-activities"></p>
       </div>
     </div>
 
@@ -233,21 +237,22 @@
       device-orientation-permission-ui="enabled: false"
     >
       <a-assets>
+        <!-- Home (target 0) -->
         <img id="home-maple" src="./assets/home-maple.jpg" crossorigin="anonymous" />
         <img id="home-molly" src="./assets/home-molly.jpg" crossorigin="anonymous" />
+        <!-- Echuca (target 1) -->
+        <img id="echuca-winery" src="./assets/echuca-winery.jpg" crossorigin="anonymous" />
+        <img id="echuca-arbuthnot" src="./assets/echuca-arbuthnot.jpg" crossorigin="anonymous" />
+        <img id="echuca-motel" src="./assets/echuca-motel.jpg" crossorigin="anonymous" />
       </a-assets>
 
       <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
 
       <!-- Target 0: Home -->
       <a-entity id="target-0" mindar-image-target="targetIndex: 0">
-        <!-- Dashed leader lines from pin to cards (subtle charcoal ink) -->
         <a-entity id="home-lines"></a-entity>
-
-        <!-- 3D Glossy Magenta Teardrop Map Pin on the Home dot -->
         <a-entity id="home-pin" position="-0.02 -0.02 0.02" rotation="90 0 0" scale="0.16 0.16 0.16"></a-entity>
 
-        <!-- Top-Left Polaroid: Maple -->
         <a-plane
           id="card-home-maple"
           position="-0.38 0.34 0.03"
@@ -256,7 +261,6 @@
           material="transparent: true; alphaTest: 0.01; side: double;"
         ></a-plane>
 
-        <!-- Top-Right Summary Info Card: Home -->
         <a-plane
           id="card-home-info"
           position="0.39 0.27 0.04"
@@ -265,12 +269,53 @@
           material="transparent: true; alphaTest: 0.01; side: double;"
         ></a-plane>
 
-        <!-- Bottom-Right Polaroid: Molly -->
         <a-plane
           id="card-home-molly"
           position="0.33 -0.27 0.03"
           width="0.40"
           height="0.48"
+          material="transparent: true; alphaTest: 0.01; side: double;"
+        ></a-plane>
+      </a-entity>
+
+      <!-- Target 1: Echuca -->
+      <a-entity id="target-1" mindar-image-target="targetIndex: 1">
+        <a-entity id="echuca-lines"></a-entity>
+        <a-entity id="echuca-pin" position="-0.02 -0.01 0.02" rotation="90 0 0" scale="0.16 0.16 0.16"></a-entity>
+
+        <!-- Top-Left Polaroid: St Annes winery -->
+        <a-plane
+          id="card-echuca-winery"
+          position="-0.36 0.38 0.03"
+          width="0.42"
+          height="0.50"
+          material="transparent: true; alphaTest: 0.01; side: double;"
+        ></a-plane>
+
+        <!-- Top-Right Summary Info Card: Echuca -->
+        <a-plane
+          id="card-echuca-info"
+          position="0.34 0.32 0.04"
+          width="0.50"
+          height="0.38"
+          material="transparent: true; alphaTest: 0.01; side: double;"
+        ></a-plane>
+
+        <!-- Bottom-Left Polaroid: The Arbuthnot -->
+        <a-plane
+          id="card-echuca-arbuthnot"
+          position="-0.36 -0.34 0.03"
+          width="0.40"
+          height="0.48"
+          material="transparent: true; alphaTest: 0.01; side: double;"
+        ></a-plane>
+
+        <!-- Bottom-Right Polaroid: Pastoral Motel (sorry) -->
+        <a-plane
+          id="card-echuca-motel"
+          position="0.28 -0.27 0.03"
+          width="0.46"
+          height="0.36"
           material="transparent: true; alphaTest: 0.01; side: double;"
         ></a-plane>
       </a-entity>
@@ -284,7 +329,10 @@
           subtitle: "ADELAIDE HILLS • START",
           dates: "DATES: ~ – DECEMBER 28TH",
           description: "Free food and doggy cuddles",
+          detailsText: "",
           allowDetails: false,
+          pinId: "home-pin",
+          linesId: "home-lines",
           photos: [
             { imgId: "home-maple", src: "./assets/home-maple.jpg", label: "Maple", planeId: "card-home-maple" },
             { imgId: "home-molly", src: "./assets/home-molly.jpg", label: "Molly", planeId: "card-home-molly" },
@@ -295,6 +343,30 @@
             [-0.22, 0.20, 0.015], // toward Maple
             [0.22, 0.17, 0.015],  // toward Info card
             [0.19, -0.13, 0.015], // toward Molly
+          ],
+        },
+        1: {
+          badge: "ECHUCA",
+          title: "ECHUCA",
+          subtitle: "STOP 1 • MURRAY RIVER",
+          dates: "DATES: DECEMBER 28TH",
+          description: "Our very first stop! Hopefully the winery is open despite the public holiday...",
+          detailsText: "Activities placeholder — add your planned activities and notes for Echuca here.",
+          allowDetails: true,
+          pinId: "echuca-pin",
+          linesId: "echuca-lines",
+          photos: [
+            { imgId: "echuca-winery", src: "./assets/echuca-winery.jpg", label: "St Annes winery", planeId: "card-echuca-winery" },
+            { imgId: "echuca-arbuthnot", src: "./assets/echuca-arbuthnot.jpg", label: "The Arbuthnot", planeId: "card-echuca-arbuthnot" },
+            { imgId: "echuca-motel", src: "./assets/echuca-motel.jpg", label: "Pastoral Motel\n(sorry)", planeId: "card-echuca-motel", landscape: true },
+          ],
+          infoPlaneId: "card-echuca-info",
+          pinPos: [-0.02, -0.01, 0.02],
+          lineTargets: [
+            [-0.20, 0.21, 0.015],  // toward St Annes winery
+            [0.18, 0.19, 0.015],   // toward Info card
+            [-0.20, -0.17, 0.015], // toward The Arbuthnot
+            [0.13, -0.13, 0.015],  // toward Pastoral Motel
           ],
         },
       };
@@ -330,7 +402,6 @@
         });
 
         const mesh = new THREE.Mesh(geom, mat);
-        // Subtle dark ink outline backing
         const outlineMat = new THREE.MeshBasicMaterial({ color: 0x222222, side: THREE.BackSide });
         const outlineMesh = new THREE.Mesh(geom.clone(), outlineMat);
         outlineMesh.scale.set(1.06, 1.04, 1.12);
@@ -374,6 +445,23 @@
         ctx.closePath();
       }
 
+      function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
+        const words = text.split(" ");
+        let line = "";
+        let currY = y;
+        for (let i = 0; i < words.length; i++) {
+          const testLine = line ? `${line} ${words[i]}` : words[i];
+          if (ctx.measureText(testLine).width > maxWidth && line) {
+            ctx.fillText(line, x, currY);
+            line = words[i];
+            currY += lineHeight;
+          } else {
+            line = testLine;
+          }
+        }
+        if (line) ctx.fillText(line, x, currY);
+      }
+
       function applyCanvasTexture(planeEl, canvas) {
         const tex = new THREE.CanvasTexture(canvas);
         tex.colorSpace = THREE.SRGBColorSpace;
@@ -387,41 +475,60 @@
         }
       }
 
-      function makePolaroidTexture(imgEl, label) {
+      function makePolaroidTexture(imgEl, label, landscape = false) {
         const canvas = document.createElement("canvas");
-        canvas.width = 600;
-        canvas.height = 720;
+        canvas.width = landscape ? 720 : 600;
+        canvas.height = landscape ? 560 : 720;
         const ctx = canvas.getContext("2d");
 
         // Card background + border
         ctx.fillStyle = "#FAF9F6";
-        roundRect(ctx, 16, 16, 568, 688, 22);
+        roundRect(ctx, 16, 16, canvas.width - 32, canvas.height - 32, 22);
         ctx.fill();
         ctx.lineWidth = 3;
         ctx.strokeStyle = "rgba(34, 34, 34, 0.35)";
         ctx.stroke();
 
-        // Square cover crop of photo
-        const px = 46, py = 46, ps = 508;
+        // Cover-crop photo frame
+        const px = 46;
+        const py = 46;
+        const pw = canvas.width - 92;
+        const ph = landscape ? 350 : 508;
+
         ctx.save();
-        roundRect(ctx, px, py, ps, ps, 8);
+        roundRect(ctx, px, py, pw, ph, 8);
         ctx.clip();
         if (imgEl && imgEl.naturalWidth > 0) {
           const iw = imgEl.naturalWidth;
           const ih = imgEl.naturalHeight;
-          const side = Math.min(iw, ih);
-          const sx = (iw - side) / 2;
-          const sy = (ih - side) / 2;
-          ctx.drawImage(imgEl, sx, sy, side, side, px, py, ps, ps);
+          const targetAspect = pw / ph;
+          const imgAspect = iw / ih;
+          let sx = 0, sy = 0, sw = iw, sh = ih;
+          if (imgAspect > targetAspect) {
+            sw = ih * targetAspect;
+            sx = (iw - sw) / 2;
+          } else {
+            sh = iw / targetAspect;
+            sy = (ih - sh) / 2;
+          }
+          ctx.drawImage(imgEl, sx, sy, sw, sh, px, py, pw, ph);
         }
         ctx.restore();
 
-        // Caption
+        // Caption (supports \n for 2-line labels like "Pastoral Motel\n(sorry)")
         ctx.fillStyle = "#222222";
-        ctx.font = '600 42px "Zilla Slab", Georgia, serif';
+        const lines = label.split("\n");
+        ctx.font = '600 38px "Zilla Slab", Georgia, serif';
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillText(label.toUpperCase(), 300, 628);
+        const baseY = py + ph + (canvas.height - 16 - (py + ph)) / 2;
+        if (lines.length === 1) {
+          ctx.fillText(lines[0], canvas.width / 2, baseY);
+        } else {
+          const lineH = 44;
+          const startY = baseY - ((lines.length - 1) * lineH) / 2;
+          lines.forEach((ln, idx) => ctx.fillText(ln, canvas.width / 2, startY + idx * lineH));
+        }
 
         return canvas;
       }
@@ -429,12 +536,12 @@
       function makeInfoCardTexture(town) {
         const canvas = document.createElement("canvas");
         canvas.width = 760;
-        canvas.height = 540;
+        canvas.height = 580;
         const ctx = canvas.getContext("2d");
 
         // Card background + ink border
         ctx.fillStyle = "#FAF9F6";
-        roundRect(ctx, 16, 16, 728, 508, 26);
+        roundRect(ctx, 16, 16, 728, 548, 26);
         ctx.fill();
         ctx.lineWidth = 4;
         ctx.strokeStyle = "#222222";
@@ -442,34 +549,34 @@
 
         // Sage pill badge
         ctx.fillStyle = "#8EA07E";
-        roundRect(ctx, 56, 62, 260, 82, 41);
+        roundRect(ctx, 56, 56, 260, 78, 39);
         ctx.fill();
         ctx.fillStyle = "#FFFFFF";
-        ctx.font = '700 44px "Zilla Slab", Georgia, serif';
+        ctx.font = '700 42px "Zilla Slab", Georgia, serif';
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillText(town.badge, 186, 105);
+        ctx.fillText(town.badge, 186, 97);
 
         // Subtitle
         ctx.fillStyle = "#222222";
-        ctx.font = '600 28px "Zilla Slab", Georgia, serif';
+        ctx.font = '600 26px "Zilla Slab", Georgia, serif';
         ctx.textAlign = "left";
-        ctx.fillText(town.subtitle, 56, 200);
+        ctx.fillText(town.subtitle, 56, 182);
 
-        // Description
-        ctx.font = '500 44px "Zilla Slab", Georgia, serif';
-        ctx.fillText(town.description, 56, 290);
+        // Wrapped description
+        ctx.font = '500 38px "Zilla Slab", Georgia, serif';
+        wrapText(ctx, town.description, 56, 248, 648, 48);
 
-        // View Details link (only for targets where allowDetails is not false)
+        // Details callout (only for targets where allowDetails is not false)
         if (town.allowDetails !== false) {
-          ctx.font = '600 28px "Zilla Slab", Georgia, serif';
+          ctx.font = '600 30px "Zilla Slab", Georgia, serif';
           ctx.fillStyle = "#4A5244";
-          ctx.fillText("VIEW DETAILS →", 56, 425);
+          ctx.fillText("DETAILS →", 56, 476);
           ctx.lineWidth = 2.5;
           ctx.strokeStyle = "#8EA07E";
           ctx.beginPath();
-          ctx.moveTo(56, 446);
-          ctx.lineTo(295, 446);
+          ctx.moveTo(56, 498);
+          ctx.lineTo(222, 498);
           ctx.stroke();
         }
 
@@ -488,10 +595,16 @@
 
       const modal = document.getElementById("detail-modal");
       const modalPill = document.getElementById("modal-pill");
-      const modalTitle = document.getElementById("modal-title");
       const modalDates = document.getElementById("modal-dates");
-      const modalDesc = document.getElementById("modal-desc");
-      const modalPhotos = document.getElementById("modal-photos");
+      const modalActivities = document.getElementById("modal-activities");
+
+      function openDetailsModal(town) {
+        if (!town || town.allowDetails === false) return;
+        modalPill.textContent = town.badge;
+        modalDates.textContent = town.dates;
+        modalActivities.textContent = town.detailsText || town.description;
+        modal.classList.add("open");
+      }
 
       function updateBar(town) {
         if (town) {
@@ -515,22 +628,15 @@
       }
 
       bar.addEventListener("click", () => {
-        if (!activeTown || activeTown.allowDetails === false) return;
-        modalPill.textContent = activeTown.badge;
-        modalTitle.textContent = activeTown.title;
-        modalDates.textContent = activeTown.dates;
-        modalDesc.textContent = activeTown.description;
-        modalPhotos.innerHTML = activeTown.photos
-          .map(
-            (p) =>
-              `<figure><img src="${p.src}" alt="${p.label}" /><figcaption>${p.label}</figcaption></figure>`
-          )
-          .join("");
-        modal.classList.add("open");
+        openDetailsModal(activeTown);
       });
 
       document.getElementById("modal-close").addEventListener("click", () => {
         modal.classList.remove("open");
+      });
+
+      modal.addEventListener("click", (ev) => {
+        if (ev.target === modal) modal.classList.remove("open");
       });
 
       // Wait for Zilla Slab font + images before drawing card canvases
@@ -538,8 +644,8 @@
         await document.fonts.ready;
 
         Object.entries(TOWNS).forEach(([idx, town]) => {
-          buildTeardropPin(document.getElementById("home-pin"));
-          buildDashedLines(document.getElementById("home-lines"), town.pinPos, town.lineTargets);
+          buildTeardropPin(document.getElementById(town.pinId));
+          buildDashedLines(document.getElementById(town.linesId), town.pinPos, town.lineTargets);
 
           // Draw info card
           const infoEl = document.getElementById(town.infoPlaneId);
@@ -549,7 +655,8 @@
           town.photos.forEach((p) => {
             const imgEl = document.getElementById(p.imgId);
             const planeEl = document.getElementById(p.planeId);
-            const render = () => applyCanvasTexture(planeEl, makePolaroidTexture(imgEl, p.label));
+            const render = () =>
+              applyCanvasTexture(planeEl, makePolaroidTexture(imgEl, p.label, Boolean(p.landscape)));
             if (imgEl.complete && imgEl.naturalWidth > 0) render();
             else imgEl.addEventListener("load", render, { once: true });
           });
