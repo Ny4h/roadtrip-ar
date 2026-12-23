@@ -1,366 +1,15 @@
-Gemini
-Agent
-New chat
-Library
-Images
-Scheduled
-Students
-
-More
-New notebook
-Coordinate Systems and Satellite Positioning
-Vision Transformers and Deep Learning as an Alternative to LiDAR Based Canopy Monitoring
-Positional Accuracy of RTK and RTX in Autonomous Vehicles
-All notebooks
-MindAR Map AR Guide
-Minimalist 3D Asset
-Trellis2 Setup
-Blender MCP Crash Fix
-Australian Auction Scraping System
-WebAR Book Publishing
-Branch • Minimalist 3D Asset
-Branch • Branch • Clay Mini Cooper
-Adelaide Holiday Budget Ideas
-Campervan Itinerary Spreadsheet
-Adelaide Holiday Options
-TV Cabinet Dimensions
-Adelaide Flight Deals
-Watercolor Branch Edit
-Bird Spectrogram Identification
-QLD Budget Holiday Itinerary
-Watercolor Blackbird Grid
-Sprite Sheet Splitter
-Weather Station Compatibility
-Fairywren Watercolour Panel
-SynthID Image Check
-Android 4 Bird ID
-Final Grade Calculation and Scenarios
-Bypassing MKW-Recomp Launcher
-Android Terrain Renderer Remodel
-Ridgeline Terrain Renderer A/B Testbench
-Campervan Relocation Cost and Flight Comparison
-Levelling Data CSV Conversion
-Citations for Survey Control Marks Guideline
-Assignment Tasks and Deliverables Guide
-Preparing Images for Gaussian Splatting
-Tassie Forest AI Outline Summary
-Drone-Based Coral Reef Monitoring Presentation
-AI 3D Mesh Workflow Assistance
-Pix4D to Nerfstudio JSON Conversion
-Pix4D to Nerfstudio JSON Converter
-Google Home Robot Vacuum Automation
-Google Home Script Error Correction
-TBC Survey Data Processing Guide
-Fahrenheit to Celsius Conversion
-Beijing Weather Today
-Photogrammetry and Spatial Science Quiz
-Conversation with Gemini
-i have a hand-drawn map i want to integrate AR assets into. how would i use MindAR.js to allow a person to scan a qr code on the map to open a webpage, and then show interactive targets as they scanned over different towns on the map. there would be a static header at the bottom of the screen with the town name, and images surrounding the town wiuth a 3d pin on its location
-
-To build this with MindAR.js, separate the QR launcher from the AR image tracker: the QR code is just a static URL pointing to your HTTPS-hosted page (GitHub Pages works well for free static hosting), and MindAR handles the camera tracking, 3D pins, and targetFound / targetLost events that drive your bottom town header and surrounding callout images.   
-GitHub Pages
-
-For a hand-drawn map with multiple towns, MindAR + A-Frame is usually the fastest way to wire 3D pins, surrounding image planes, and DOM UI overlays together, while MindAR + Three.js gives you tighter control over custom shaders, raycasting, and smooth transitions.
-
-1. Prepare Hand-Drawn Targets & Compile targets.mind
-MindAR does not track arbitrary physical coordinates inside one giant sheet automatically—it matches compiled feature descriptors per target index.
-
-Crop each town region from a high-resolution scan of your hand-drawn map (include surrounding roads, coastlines, or inked landmarks so feature points are distinct; avoid blank paper borders).
-
-Compile all crops into one .mind file using MindAR's Image Targets Compiler so each town gets a deterministic targetIndex (0, 1, 2, ...).   
-YouTube
-
-Print & test contrast: Hand-drawn ink can lose tracking under glare or low light; keep maxTrack: 1 (the default) while scanning town-by-town so mobile GPUs stay responsive.   
-GitHub Pages
-
-2. Wire the QR Code & Static Bottom Header
-QR code: Encode https://<your-user>.github.io/<repo>/ (must be HTTPS so browsers allow getUserMedia camera access). Keep it outside the cropped town target boxes so it doesn't pollute feature matching.
-
-Bottom header (DOM, not 3D): Lock a fixed CSS bar at the bottom (position: fixed; inset-x: 0; bottom: 0; z-index: 20; pointer-events: none; on the container, auto on buttons) so typography stays crisp regardless of camera tilt. Update its text inside targetFound and clear/idle it on targetLost.
-
-3. Build the Multi-Target Scene (Pins + Surrounding Images)
-Attach a 3D pin (.glb or a cone+sphere primitive) at the town's local origin, and arrange surrounding photo planes on a ring/arc around it in the target's local XY plane (slightly lifted on Z so they clear the paper).
-
-HTML
-<!doctype html>
-<html>
-  <head>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
-    <style>
-      html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
-      #town-bar {
-        position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
-        padding: 14px 18px; background: rgba(18, 22, 20, 0.88);
-        color: #f4f1ea; font-family: system-ui, sans-serif; text-align: center;
-      }
-    </style>
-  </head>
-  <body>
-    <div id="town-bar">Scan a town on the map</div>
-
-    <a-scene
-      mindar-image="imageTargetSrc: ./targets.mind; maxTrack: 1; uiScanning: yes;"
-      color-space="sRGB"
-      renderer="colorManagement: true, physicallyCorrectLights"
-      vr-mode-ui="enabled: false"
-      device-orientation-permission-ui="enabled: false"
-    >
-      <a-assets>
-        <img id="img-t0-a" src="./assets/town0-1.jpg" />
-        <img id="img-t0-b" src="./assets/town0-2.jpg" />
-        <a-asset-item id="pin-model" src="./assets/pin.glb"></a-asset-item>
-      </a-assets>
-
-      <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
-
-      <!-- Town 0 -->
-      <a-entity id="target-0" mindar-image-target="targetIndex: 0">
-        <a-gltf-model src="#pin-model" position="0 0 0.08" scale="0.15 0.15 0.15"></a-gltf-model>
-        <a-plane src="#img-t0-a" position="-0.45 0.25 0.04" width="0.32" height="0.22"></a-plane>
-        <a-plane src="#img-t0-b" position="0.45 0.25 0.04" width="0.32" height="0.22"></a-plane>
-      </a-entity>
-
-      <!-- Town 1 -->
-      <a-entity id="target-1" mindar-image-target="targetIndex: 1">
-        <a-gltf-model src="#pin-model" position="0 0 0.08" scale="0.15 0.15 0.15"></a-gltf-model>
-      </a-entity>
-    </a-scene>
-
-    <script>
-      const TOWNS = {
-        0: { name: "Oakridge", subtitle: "Historic mill & river crossing" },
-        1: { name: "Harbour Cove", subtitle: "Jetty & market square" },
-      };
-      const bar = document.getElementById("town-bar");
-
-      Object.entries(TOWNS).forEach(([idx, info]) => {
-        const el = document.getElementById(`target-${idx}`);
-        if (!el) return;
-        el.addEventListener("targetFound", () => {
-          bar.innerHTML = `<strong>${info.name}</strong><div>${info.subtitle}</div>`;
-        });
-        el.addEventListener("targetLost", () => {
-          bar.textContent = "Scan a town on the map";
-        });
-      });
-    </script>
-  </body>
-</html>
-4. Practical Gotchas for Hand-Drawn Maps
-Pin placement offset: MindAR anchors (0, 0, 0) to the center of the cropped target image, not necessarily the exact town dot. Either crop tightly around the town or place the pin at an (x, y) offset measured in target-relative units.
-
-Jitter & flicker: Add MindAR's smoothing filters (filterMinCF / filterBeta) if pins swim over paper grain, and debounce targetLost by ~300–500 ms so the bottom header doesn't flash when someone tilts their phone.
-
-Tap interactions on images: Add a cursor/raycaster (raycaster="objects: .clickable") and open a lightbox modal in DOM rather than crowding tiny 3D text onto the planes.
-
-since im not familiar with the code. should i draw the map first and create mockups so you can code for me?
-
-Yes—drawing the map first and making quick mockups is the smartest move, especially before writing MindAR code.
-
-Because MindAR tracks what is actually on the paper, locking down the artwork early saves you from recompiling targets.mind and repositioning 3D pins over and over.
-
-1. Draw & Scan the Map First
-Lock the landmarks before coding: Road bends, rivers, coastlines, and inked buildings are what MindAR uses for feature matching. If you redraw a town later, its target reliability changes.
-
-Keep the QR code outside the scan zones: Put it in a corner or margin so it doesn't interfere with cropped town targets.
-
-Make a clean high-res scan: Flat lighting, no glare, and enough contrast on the ink lines so the compiler can pick up keypoints.
-
-2. Make Simple Mockups (No Code Needed)
-A quick annotated image or slide mockup per town tells me everything I need to wire the scene accurately:
-
-Pin anchor: Mark where the 3D pin should sit relative to the cropped target box (center vs. offset).
-
-Surrounding images: Sketch roughly where the 2–4 photo cards sit around the town and which ones should be tappable.
-
-Bottom bar copy: Note the town name, short subtitle, and any extra info you want in a tap-to-open modal.
-
-3. Asset Naming & Folder Plan
-Before handing things over, decide on a simple convention so the code matches your repo on GitHub Pages:
-
-targets.mind (compiled from your cropped town targets)
-
-assets/pin.glb (or a placeholder primitive until your 3D pin is ready)
-
-assets/town-01-a.jpg, assets/town-01-b.jpg, etc.
-
-A short mapping list: 0 = Town A, 1 = Town B, etc.
-
-4. One Small Check Before You Finalize Ink
-Do a 2-town test as soon as you have scans—before finishing every single town on the whole map. Confirming that the camera launches, targetFound fires cleanly, and the bottom bar updates on your phone is much faster than debugging 15 towns at once.
-
-does an image like this have enough information to load 7 different images for each respective town pin?
-
-Yes—with two important caveats. An image like this has enough visual detail to identify and trigger 7 separate town targets, provided you crop each town into its own target in targets.mind (or use separate QR codes) rather than expecting one single full-map scan to distinguish 7 local pins at once. However, the QR codes and tiny callout text in this specific mockup are not usable as-is—they're AI-rendered/low-res placeholders (note the garbled "NEWEASTLE" / "locof sighfs" text and blocky mock QR squares).
-
-Why It Can Work (and Where It Breaks)
-Feature matching works per crop, not per tiny pin: MindAR's image compiler extracts high-contrast corner/edge descriptors from each compiled target. A town dot by itself has almost no unique geometry, so each target crop needs surrounding roads, borders, river bends, or town labels—and needs enough resolution on the printed page to fill a good portion of the camera frame.
-
-7 targets is well within MindAR's multi-target capability: Compiling 7 cropped regions (for example, Mildura, Echuca, Albury, Tumut, Canberra, Dubbo, and Newcastle) into one targets.mind file gives each town its own targetIndex (0–6), which can each load its own 3D pin and surrounding image set.
-
-Watch out for overlap & scale: On a full A4/A3 map, towns close together (like Canberra, Tumut, and Yarrangobilly, or Sydney and Wollongong) share overlapping road networks. If their crops overlap heavily, MindAR can confuse them or flicker between indices.
-
-QR codes & text in this draft: Any real QR code must be generated cleanly (not drawn/AI-hallucinated) with quiet-zone margin, and any callout labels should be crisp, real typography.
-
-How to Prep This Mockup Into a Reliable 7-Target Build
-Replace the mock QR codes with one real QR code (linking to your GitHub Pages URL) placed well clear of the town crops—or keep per-town deep links only if you have space for real, scannable codes.
-
-Export 7 distinct crops from a crisp, high-resolution version of the map (at least ~500–1000 px on the longest side per crop, minimal empty white margin, distinct road/coastline shapes).
-
-Compile & verify in the MindAR compiler: Check the feature-point overlay for each of the 7 targets; if a town has sparse lines, add subtle inked framing or widen the crop slightly without colliding with neighboring towns.
-
-Map each targetIndex to its assets: Keep your 7 pins (.glb or primitives) and per-town image sets keyed by 0–6, and test with maxTrack: 1 on your phone in normal daylight.
-
-i have my crops. one of them is combined (Tumut Canberra) due to proximity. Can i provide you with a style reference, and then with a quick mockup of the content i want for you create my mind ar?
-
-Yes—absolutely! These crops are great for MindAR. The bold black ink, bright green road outlines, teal coastline, pink town dots, and clear handwritten labels give the image compiler plenty of sharp, high-contrast feature points to latch onto.
-
-Go ahead and send:
-
-Your style reference (for the bottom header bar, colors, fonts, card borders/frames, and 3D pin look).
-
-Your content mockup (which images/captions go around each town, plus any titles/subtitles you want in the bottom bar).
-
-Quick Reference of Your 7 Target Crops
-I have your crops lined up in order (so they match your targets.mind indices 0–6 if you upload them in this order):
-
-0: Home
-
-1: Echuca
-
-2: Tumut & Canberra (combined — I can place two separate 3D pins at their respective dot offsets inside this one target)
-
-3: Wollongong
-
-4: Newcastle
-
-5: Dubbo
-
-6: Mildura
-
-One Small Tip Before You Compile targets.mind
-A couple of the crops (especially the Wollongong and Newcastle shots, and the Tumut / Canberra shot) overlap slightly along the edges, and Dubbo is near the top-left corner of the Wollongong photo. That's usually fine since each town sits near the center of its own crop, just make sure you test them in the MindAR compiler—and try to flatten any page creases gently when scanning/taking photos so lighting stays even across the ink lines.
-
-Whenever you're ready, drop your style reference and mockup and I'll build the full MindAR code for you.
-
-Here's my style reference. next ill upload a mockup of my first target
-
-This style reference is super clean—warm, tactile, and it pairs really nicely with the hand-drawn ink and green highlighter lines on your map.
-
-Here’s the visual system I’m pulling from it so everything stays consistent when I write the MindAR + A-Frame code:
-
-Color palette: Soft sage green pill badges (#8EA07E-ish) with crisp white uppercase serif/sans text, warm off-white cards (#FAF9F6), subtle dark charcoal ink borders and text (#222222), and bright magenta-pink (#EC408D) for the 3D map pin.
-
-Floating AR elements (anchored to the target):
-
-A glossy magenta-pink 3D teardrop map pin hovering above the town dot.
-
-Polaroid-style photo cards around the pin with white borders, subtle drop shadows, uppercase captions underneath, and thin dashed leader lines connecting back to the pin.
-
-A summary callout card with the town name in a sage pill badge, region/stop subtitle, a short one-liner, and a VIEW DETAILS → trigger (which we can wire up to open a full DOM modal/drawer on tap).
-
-Static bottom bar (DOM overlay): A rounded off-white bar pinned at the bottom with the sage pill badge (e.g., HOME), stop name, dates, and a subtle expand/collapse chevron.
-
-Whenever you're ready, drop the mockup for your first target (Home) along with any text/dates you want on it, and I'll start building the code to match this exact look.
-
-heres my quick mockup. also, the font im using is zilla slab https://fonts.google.com/specimen/Zilla+Slab?preview.script=Latn
-
-
-
-before you start, ill provide you with the full quality photos
-
-That layout is super clear—and Zilla Slab fits the warm, hand-drawn map aesthetic really well.
-
-I have everything locked in for Target 0 (Home):
-
-Typography: Zilla Slab (loaded via Google Fonts for the DOM bottom bar, and rendered onto crisp offscreen <canvas> textures so the floating A-Frame cards match the exact font, sage pill badge, and crisp ink border).
-
-Layout & Content:
-
-Pink 3D teardrop pin anchored directly on the Home dot.
-
-Top-left Polaroid card: Maple (with dashed leader line to the pin).
-
-Bottom-right Polaroid card: Molly (with dashed leader line to the pin).
-
-Top-right info card: Sage green HOME pill badge, subtitle Free food and doggy cuddles, and VIEW DETAILS → trigger.
-
-Static bottom bar: Fixed at the bottom of the screen styled to match your reference.
-
-Go ahead and upload the full-quality photos of Maple and Molly whenever you're ready, and I'll build the working MindAR + A-Frame code for Home. (If you also have any specific filenames you want to use in your assets/ folder—like maple.jpg and molly.jpg—or dates for the bottom bar, just let me know.)
-
-on this slide, use the date format shown in the style mockup (28th is when were leaving) give all of the images sensible names based on their context
-
-Here is your complete, ready-to-run MindAR.js + A-Frame setup for Target 0 (Home), matching your style reference, Zilla Slab typography, date format (DATES: ~ – DECEMBER 28TH), and the Maple & Molly layout from your mockup.
-
-1. Recommended Folder & File Names
-Rename your two full-quality photos and place them in an assets/ folder next to index.html:
-
-Directory tree
-
-Tree
-
-Code
-
-your-repo/
-
-Copy path
-
-index.html
-
-Copy path
-
-targets.mind
-compiled from your 7 map crops (Home = index 0)
-
-Copy path
-
-assets/
-
-Copy path
-
-home-maple.jpg
-rename from PXL_20251124_220752533.PORTRAIT.jpg
-
-Copy path
-
-home-molly.jpg
-rename from PXL_20260409_215245720.jpg
-
-Copy path
-2. index.html (Home Target + Reusable Card Engine)
-Because A-Frame's built-in text cannot easily render rounded sage pill badges or Google Fonts crisply, this file draws the Polaroid photo cards and the info card onto high-DPI HTML <canvas> textures using Zilla Slab—so your floating AR cards match your style reference pixel-for-pixel, and adding the other 6 towns later will just be a matter of adding entries to the TOWNS config object.
-
-HTML
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-    <title>Southeast Australia Road Trip — AR Map</title>
+    <title>MindAR Debug Test</title>
 
-    <!-- Zilla Slab from Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
-
-    <!-- A-Frame + MindAR -->
+    <!-- Load A-Frame before MindAR -->
     <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
 
     <style>
-      :root {
-        --sage: #8ea07e;
-        --paper: #faf9f6;
-        --ink: #222222;
-        --pink: #ec408d;
-      }
-
       html,
       body {
         margin: 0;
@@ -368,1408 +17,220 @@ HTML
         width: 100%;
         height: 100%;
         overflow: hidden;
-        font-family: "Zilla Slab", Georgia, serif;
-        background: #000;
+        background: transparent;
       }
 
-      /* Static bottom bar matching style reference */
-      #town-bar {
+      /* Transparent diagnostic overlay along the bottom */
+      #ar-status {
         position: fixed;
-        left: 12px;
-        right: 12px;
-        bottom: 12px;
-        z-index: 20;
-        background: var(--paper);
-        border: 1.5px solid var(--ink);
-        border-radius: 14px;
-        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
-        padding: 12px 16px;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        cursor: pointer;
-        user-select: none;
-        transition: transform 0.2s ease, opacity 0.2s ease;
+        left: 10px;
+        right: 10px;
+        bottom: 10px;
+        z-index: 99999;
+        max-height: 38vh;
+        overflow-y: auto;
+        padding: 10px 12px;
+        border-radius: 10px;
+        background: transparent;
+        border: 1px solid rgba(255, 255, 255, 0.35);
+        color: #f8fafc;
+        font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        text-shadow:
+          0 1px 2px rgba(0, 0, 0, 0.95),
+          0 0 6px rgba(0, 0, 0, 0.9);
+        pointer-events: none;
       }
 
-      #town-bar .bar-main {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        flex-wrap: wrap;
-        min-width: 0;
-      }
-
-      #town-bar .pill {
-        background: var(--sage);
-        color: #ffffff;
-        font-weight: 700;
-        font-size: 0.78rem;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        padding: 5px 14px;
-        border-radius: 999px;
-        white-space: nowrap;
-      }
-
-      #town-bar .bar-title {
-        color: var(--ink);
-        font-weight: 700;
-        font-size: 1rem;
-        letter-spacing: 0.02em;
-      }
-
-      #town-bar .bar-dates {
-        color: var(--ink);
-        font-weight: 500;
-        font-size: 0.92rem;
-        opacity: 0.85;
-      }
-
-      #town-bar .bar-chevron {
-        width: 18px;
-        height: 18px;
-        flex-shrink: 0;
-        color: var(--ink);
-        opacity: 0.7;
-      }
-
-      /* Expandable detail drawer when tapping the bar or card */
-      #detail-modal {
-        position: fixed;
-        inset: 0;
-        z-index: 40;
-        background: rgba(18, 20, 18, 0.55);
-        display: none;
-        align-items: flex-end;
-        justify-content: center;
-        padding: 16px;
-      }
-
-      #detail-modal.open {
-        display: flex;
-      }
-
-      .modal-card {
-        width: 100%;
-        max-width: 460px;
-        background: var(--paper);
-        border: 1.5px solid var(--ink);
-        border-radius: 16px;
-        padding: 20px;
-        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
-        color: var(--ink);
-      }
-
-      .modal-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        margin-bottom: 10px;
-      }
-
-      .modal-close {
-        background: none;
-        border: 1px solid var(--ink);
-        border-radius: 999px;
-        padding: 4px 12px;
-        font-family: "Zilla Slab", serif;
+      #ar-status .ok {
+        color: #4ade80;
         font-weight: 600;
-        cursor: pointer;
       }
 
-      .modal-photos {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 10px;
-        margin-top: 14px;
-      }
-
-      .modal-photos figure {
-        margin: 0;
-        background: #fff;
-        border: 1px solid rgba(34, 34, 34, 0.2);
-        border-radius: 8px;
-        padding: 6px;
-      }
-
-      .modal-photos img {
-        width: 100%;
-        aspect-ratio: 1 / 1;
-        object-fit: cover;
-        border-radius: 4px;
-        display: block;
-      }
-
-      .modal-photos figcaption {
-        text-align: center;
+      #ar-status .err {
+        color: #f87171;
         font-weight: 600;
-        font-size: 0.85rem;
-        letter-spacing: 0.05em;
-        text-transform: uppercase;
-        margin-top: 6px;
+      }
+
+      #ar-status .dim {
+        color: #e2e8f0;
+        opacity: 0.9;
       }
     </style>
   </head>
   <body>
-    <!-- Static Bottom Bar -->
-    <div id="town-bar" role="button" aria-label="View town details">
-      <div class="bar-main">
-        <span class="pill" id="bar-pill">SCAN</span>
-        <span class="bar-title" id="bar-title">Point camera at a town on the map</span>
-        <span class="bar-dates" id="bar-dates"></span>
-      </div>
-      <svg class="bar-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <path d="M8 9l4-4 4 4M8 15l4 4 4-4" stroke-linecap="round" stroke-linejoin="round" />
-      </svg>
-    </div>
-
-    <!-- Detail Modal -->
-    <div id="detail-modal">
-      <div class="modal-card">
-        <div class="modal-header">
-          <span class="pill" id="modal-pill">HOME</span>
-          <button class="modal-close" id="modal-close">Close</button>
-        </div>
-        <h2 id="modal-title" style="margin: 4px 0 4px; font-size: 1.4rem;">Home</h2>
-        <div id="modal-dates" style="font-size: 0.9rem; opacity: 0.75; margin-bottom: 10px;"></div>
-        <p id="modal-desc" style="margin: 0; font-size: 1.05rem; line-height: 1.4;"></p>
-        <div class="modal-photos" id="modal-photos"></div>
-      </div>
-    </div>
+    <div id="ar-status">Starting diagnostic…</div>
 
     <a-scene
-      mindar-image="imageTargetSrc: ./targets.mind; maxTrack: 1; filterMinCF: 0.001; filterBeta: 0.01; uiScanning: yes;"
+      mindar-image="imageTargetSrc: ./targets.mind; autoStart: true; maxTrack: 1; uiLoading: yes; uiScanning: yes; uiError: yes;"
       color-space="sRGB"
-      renderer="colorManagement: true; physicallyCorrectLights: true; antialias: true;"
+      renderer="alpha: true; colorManagement: true; antialias: true;"
       vr-mode-ui="enabled: false"
       device-orientation-permission-ui="enabled: false"
     >
-      <a-assets>
-        <img id="home-maple" src="./assets/home-maple.jpg" crossorigin="anonymous" />
-        <img id="home-molly" src="./assets/home-molly.jpg" crossorigin="anonymous" />
-      </a-assets>
-
       <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
 
-      <!-- Target 0: Home -->
-      <a-entity id="target-0" mindar-image-target="targetIndex: 0">
-        <!-- Dashed leader lines from pin to cards (subtle charcoal ink) -->
-        <a-entity id="home-lines"></a-entity>
-
-        <!-- 3D Glossy Magenta Teardrop Map Pin on the Home dot -->
-        <a-entity id="home-pin" position="-0.02 -0.02 0.02" rotation="90 0 0" scale="0.16 0.16 0.16"></a-entity>
-
-        <!-- Top-Left Polaroid: Maple -->
+      <!-- Target 0: bright test markers -->
+      <a-entity id="debug-target-0" mindar-image-target="targetIndex: 0">
         <a-plane
-          id="card-home-maple"
-          position="-0.38 0.34 0.03"
-          width="0.40"
-          height="0.48"
-          material="transparent: true; alphaTest: 0.01; side: double;"
+          color="#22c55e"
+          position="0 0 0"
+          width="1"
+          height="0.65"
+          material="transparent: true; opacity: 0.4; side: double;"
         ></a-plane>
-
-        <!-- Top-Right Summary Info Card: Home -->
-        <a-plane
-          id="card-home-info"
-          position="0.39 0.27 0.04"
-          width="0.48"
-          height="0.34"
-          material="transparent: true; alphaTest: 0.01; side: double;"
-        ></a-plane>
-
-        <!-- Bottom-Right Polaroid: Molly -->
-        <a-plane
-          id="card-home-molly"
-          position="0.33 -0.27 0.03"
-          width="0.40"
-          height="0.48"
-          material="transparent: true; alphaTest: 0.01; side: double;"
-        ></a-plane>
+        <a-box
+          color="#ef4444"
+          position="0 0 0.2"
+          scale="0.35 0.35 0.35"
+        ></a-box>
       </a-entity>
     </a-scene>
 
     <script>
-      const TOWNS = {
-        0: {
-          badge: "HOME",
-          title: "HOME",
-          subtitle: "ADELAIDE HILLS • START",
-          dates: "DATES: ~ – DECEMBER 28TH",
-          description: "Free food and doggy cuddles",
-          photos: [
-            { imgId: "home-maple", src: "./assets/home-maple.jpg", label: "Maple", planeId: "card-home-maple" },
-            { imgId: "home-molly", src: "./assets/home-molly.jpg", label: "Molly", planeId: "card-home-molly" },
-          ],
-          infoPlaneId: "card-home-info",
-          pinPos: [-0.02, -0.02, 0.02],
-          lineTargets: [
-            [-0.22, 0.20, 0.015], // toward Maple
-            [0.22, 0.17, 0.015],  // toward Info card
-            [0.19, -0.13, 0.015], // toward Molly
-          ],
-        },
-      };
+      (() => {
+        const TARGET_URL = "./targets.mind";
+        const statusEl = document.getElementById("ar-status");
 
-      // --- 3D Teardrop Map Pin Builder (matches style reference) ---
-      function buildTeardropPin(containerEl) {
-        const shape = new THREE.Shape();
-        shape.moveTo(0, 0);
-        shape.bezierCurveTo(-0.08, 0.18, -0.46, 0.52, -0.46, 0.85);
-        shape.absarc(0, 0.85, 0.46, Math.PI, 0, true);
-        shape.bezierCurveTo(0.46, 0.52, 0.08, 0.18, 0, 0);
-
-        const hole = new THREE.Path();
-        hole.absarc(0, 0.85, 0.18, 0, Math.PI * 2, true);
-        shape.holes.push(hole);
-
-        const extrudeSettings = {
-          depth: 0.14,
-          bevelEnabled: true,
-          bevelSegments: 4,
-          steps: 1,
-          bevelSize: 0.04,
-          bevelThickness: 0.04,
+        const state = {
+          fetch: "checking…",
+          bytes: null,
+          aframe: window.AFRAME ? window.AFRAME.version : "missing",
+          mindar: "waiting",
+          target: "none",
+          events: [],
+          errors: [],
         };
 
-        const geom = new THREE.ExtrudeGeometry(shape, extrudeSettings);
-        geom.translate(0, 0, -0.07);
+        const esc = (val) =>
+          String(val).replace(/[&<>"']/g, (ch) =>
+            ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch])
+          );
 
-        const mat = new THREE.MeshStandardMaterial({
-          color: 0xec408d,
-          roughness: 0.25,
-          metalness: 0.05,
+        const render = () => {
+          const fetchCls = state.fetch === "ok" ? "ok" : state.fetch === "checking…" ? "dim" : "err";
+          const arCls = state.mindar === "ready" ? "ok" : state.mindar === "error" ? "err" : "dim";
+          const targetCls = state.target.startsWith("found") ? "ok" : "dim";
+
+          const errBlock = state.errors.length
+            ? state.errors
+                .slice(-4)
+                .map((e) => `<div class="err">ERR: ${esc(e)}</div>`)
+                .join("")
+            : `<div class="dim">ERR: none</div>`;
+
+          const evtBlock = state.events.length
+            ? `<div class="dim">log: ${esc(state.events.slice(-4).join(" → "))}</div>`
+            : "";
+
+          statusEl.innerHTML = [
+            `<div>targets.mind: <span class="${fetchCls}">${esc(state.fetch)}</span>${
+              state.bytes !== null ? ` (${state.bytes.toLocaleString()} B)` : ""
+            }</div>`,
+            `<div>A-Frame: ${esc(state.aframe)} | MindAR: <span class="${arCls}">${esc(state.mindar)}</span></div>`,
+            `<div>target 0: <span class="${targetCls}">${esc(state.target)}</span></div>`,
+            errBlock,
+            evtBlock,
+          ].join("");
+        };
+
+        const addError = (msg) => {
+          state.errors.push(String(msg));
+          render();
+        };
+
+        const addEvent = (msg) => {
+          state.events.push(String(msg));
+          render();
+        };
+
+        // Global error & promise rejection listeners
+        window.addEventListener("error", (ev) => {
+          const src = ev.filename ? ` (${ev.filename.split("/").pop()}:${ev.lineno || 0})` : "";
+          addError(`${ev.message || "Script error"}${src}`);
         });
 
-        const mesh = new THREE.Mesh(geom, mat);
-        // Subtle dark ink outline backing
-        const outlineMat = new THREE.MeshBasicMaterial({ color: 0x222222, side: THREE.BackSide });
-        const outlineMesh = new THREE.Mesh(geom.clone(), outlineMat);
-        outlineMesh.scale.set(1.06, 1.04, 1.12);
-
-        const group = new THREE.Group();
-        group.add(mesh);
-        group.add(outlineMesh);
-        containerEl.setObject3D("mesh", group);
-      }
-
-      // --- Dashed Leader Lines ---
-      function buildDashedLines(containerEl, origin, targets) {
-        const group = new THREE.Group();
-        const mat = new THREE.LineDashedMaterial({
-          color: 0x222222,
-          dashSize: 0.025,
-          gapSize: 0.02,
-          transparent: true,
-          opacity: 0.65,
+        window.addEventListener("unhandledrejection", (ev) => {
+          addError(`Promise: ${ev.reason?.message || ev.reason || "rejected"}`);
         });
-        targets.forEach((pt) => {
-          const geom = new THREE.BufferGeometry().setFromPoints([
-            new THREE.Vector3(...origin),
-            new THREE.Vector3(...pt),
-          ]);
-          const line = new THREE.Line(geom, mat);
-          line.computeLineDistances();
-          group.add(line);
-        });
-        containerEl.setObject3D("mesh", group);
-      }
 
-      // --- Canvas Helpers for Crisp Zilla Slab Cards ---
-      function roundRect(ctx, x, y, w, h, r) {
-        ctx.beginPath();
-        ctx.moveTo(x + r, y);
-        ctx.arcTo(x + w, y, x + w, y + h, r);
-        ctx.arcTo(x + w, y + h, x, y + h, r);
-        ctx.arcTo(x, y + h, x, y, r);
-        ctx.arcTo(x, y, x + w, y, r);
-        ctx.closePath();
-      }
+        // Verify targets.mind is reachable and binary (not HTML 404 or Git LFS pointer)
+        fetch(`${TARGET_URL}?v=${Date.now()}`, { cache: "no-store" })
+          .then(async (res) => {
+            const buf = await res.arrayBuffer();
+            state.bytes = buf.byteLength;
 
-      function applyCanvasTexture(planeEl, canvas) {
-        const tex = new THREE.CanvasTexture(canvas);
-        tex.colorSpace = THREE.SRGBColorSpace;
-        tex.needsUpdate = true;
-        const mesh = planeEl.getObject3D("mesh");
-        if (mesh) {
-          mesh.material.map = tex;
-          mesh.material.needsUpdate = true;
+            if (!res.ok) {
+              state.fetch = `HTTP ${res.status}`;
+              addError(`Failed to load ${TARGET_URL}`);
+              return;
+            }
+
+            if (buf.byteLength === 0) {
+              state.fetch = "empty file";
+              addError(`${TARGET_URL} is 0 bytes`);
+              return;
+            }
+
+            const head = new TextDecoder().decode(buf.slice(0, 48)).trim();
+            if (
+              head.startsWith("<!DOCTYPE") ||
+              head.startsWith("<html") ||
+              head.includes("version https://git-lfs")
+            ) {
+              state.fetch = "HTML/LFS stub";
+              addError(`${TARGET_URL} is not a compiled binary`);
+              return;
+            }
+
+            state.fetch = "ok";
+            addEvent("fetch ok");
+          })
+          .catch((err) => {
+            state.fetch = "failed";
+            addError(err?.message || err);
+          });
+
+        // Hook MindAR scene & target events
+        const wireScene = () => {
+          const scene = document.querySelector("a-scene");
+          if (!scene) {
+            addError("No <a-scene> element found");
+            return;
+          }
+
+          scene.addEventListener("arReady", () => {
+            state.mindar = "ready";
+            addEvent("arReady");
+          });
+
+          scene.addEventListener("arError", (ev) => {
+            state.mindar = "error";
+            addError(ev?.detail?.error || "MindAR arError");
+          });
+
+          const t0 = document.getElementById("debug-target-0");
+          if (t0) {
+            t0.addEventListener("targetFound", () => {
+              state.target = "found";
+              addEvent("found:0");
+            });
+            t0.addEventListener("targetLost", () => {
+              state.target = "lost";
+              addEvent("lost:0");
+            });
+          }
+
+          render();
+        };
+
+        if (document.readyState === "loading") {
+          document.addEventListener("DOMContentLoaded", wireScene);
         } else {
-          planeEl.addEventListener("loaded", () => applyCanvasTexture(planeEl, canvas), { once: true });
+          wireScene();
         }
-      }
 
-      function makePolaroidTexture(imgEl, label) {
-        const canvas = document.createElement("canvas");
-        canvas.width = 600;
-        canvas.height = 720;
-        const ctx = canvas.getContext("2d");
-
-        // Card background + border
-        ctx.fillStyle = "#FAF9F6";
-        roundRect(ctx, 16, 16, 568, 688, 22);
-        ctx.fill();
-        ctx.lineWidth = 3;
-        ctx.strokeStyle = "rgba(34, 34, 34, 0.35)";
-        ctx.stroke();
-
-        // Square cover crop of photo
-        const px = 46, py = 46, ps = 508;
-        ctx.save();
-        roundRect(ctx, px, py, ps, ps, 8);
-        ctx.clip();
-        if (imgEl && imgEl.naturalWidth > 0) {
-          const iw = imgEl.naturalWidth;
-          const ih = imgEl.naturalHeight;
-          const side = Math.min(iw, ih);
-          const sx = (iw - side) / 2;
-          const sy = (ih - side) / 2;
-          ctx.drawImage(imgEl, sx, sy, side, side, px, py, ps, ps);
-        }
-        ctx.restore();
-
-        // Caption
-        ctx.fillStyle = "#222222";
-        ctx.font = '600 42px "Zilla Slab", Georgia, serif';
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(label.toUpperCase(), 300, 628);
-
-        return canvas;
-      }
-
-      function makeInfoCardTexture(town) {
-        const canvas = document.createElement("canvas");
-        canvas.width = 760;
-        canvas.height = 540;
-        const ctx = canvas.getContext("2d");
-
-        // Card background + ink border
-        ctx.fillStyle = "#FAF9F6";
-        roundRect(ctx, 16, 16, 728, 508, 26);
-        ctx.fill();
-        ctx.lineWidth = 4;
-        ctx.strokeStyle = "#222222";
-        ctx.stroke();
-
-        // Sage pill badge
-        ctx.fillStyle = "#8EA07E";
-        roundRect(ctx, 56, 62, 260, 82, 41);
-        ctx.fill();
-        ctx.fillStyle = "#FFFFFF";
-        ctx.font = '700 44px "Zilla Slab", Georgia, serif';
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(town.badge, 186, 105);
-
-        // Subtitle
-        ctx.fillStyle = "#222222";
-        ctx.font = '600 28px "Zilla Slab", Georgia, serif';
-        ctx.textAlign = "left";
-        ctx.fillText(town.subtitle, 56, 200);
-
-        // Description
-        ctx.font = '500 44px "Zilla Slab", Georgia, serif';
-        ctx.fillText(town.description, 56, 290);
-
-        // View Details link
-        ctx.font = '600 28px "Zilla Slab", Georgia, serif';
-        ctx.fillStyle = "#4A5244";
-        ctx.fillText("VIEW DETAILS →", 56, 425);
-        ctx.lineWidth = 2.5;
-        ctx.strokeStyle = "#8EA07E";
-        ctx.beginPath();
-        ctx.moveTo(56, 446);
-        ctx.lineTo(295, 446);
-        ctx.stroke();
-
-        return canvas;
-      }
-
-      // --- UI & Event Wiring ---
-      let activeTown = null;
-      let lostTimer = null;
-
-      const bar = document.getElementById("town-bar");
-      const barPill = document.getElementById("bar-pill");
-      const barTitle = document.getElementById("bar-title");
-      const barDates = document.getElementById("bar-dates");
-
-      const modal = document.getElementById("detail-modal");
-      const modalPill = document.getElementById("modal-pill");
-      const modalTitle = document.getElementById("modal-title");
-      const modalDates = document.getElementById("modal-dates");
-      const modalDesc = document.getElementById("modal-desc");
-      const modalPhotos = document.getElementById("modal-photos");
-
-      function updateBar(town) {
-        if (town) {
-          barPill.textContent = town.badge;
-          barTitle.textContent = town.title;
-          barDates.textContent = `•  ${town.dates}`;
-        } else {
-          barPill.textContent = "SCAN";
-          barTitle.textContent = "Point camera at a town on the map";
-          barDates.textContent = "";
-        }
-      }
-
-      bar.addEventListener("click", () => {
-        if (!activeTown) return;
-        modalPill.textContent = activeTown.badge;
-        modalTitle.textContent = activeTown.title;
-        modalDates.textContent = activeTown.dates;
-        modalDesc.textContent = activeTown.description;
-        modalPhotos.innerHTML = activeTown.photos
-          .map(
-            (p) =>
-              `<figure><img src="${p.src}" alt="${p.label}" /><figcaption>${p.label}</figcaption></figure>`
-          )
-          .join("");
-        modal.classList.add("open");
-      });
-
-      document.getElementById("modal-close").addEventListener("click", () => {
-        modal.classList.remove("open");
-      });
-
-      // Wait for Zilla Slab font + images before drawing card canvases
-      document.addEventListener("DOMContentLoaded", async () => {
-        await document.fonts.ready;
-
-        Object.entries(TOWNS).forEach(([idx, town]) => {
-          buildTeardropPin(document.getElementById("home-pin"));
-          buildDashedLines(document.getElementById("home-lines"), town.pinPos, town.lineTargets);
-
-          // Draw info card
-          const infoEl = document.getElementById(town.infoPlaneId);
-          applyCanvasTexture(infoEl, makeInfoCardTexture(town));
-
-          // Draw Polaroid cards
-          town.photos.forEach((p) => {
-            const imgEl = document.getElementById(p.imgId);
-            const planeEl = document.getElementById(p.planeId);
-            const render = () => applyCanvasTexture(planeEl, makePolaroidTexture(imgEl, p.label));
-            if (imgEl.complete && imgEl.naturalWidth > 0) render();
-            else imgEl.addEventListener("load", render, { once: true });
-          });
-
-          // Target events
-          const targetEl = document.getElementById(`target-${idx}`);
-          targetEl.addEventListener("targetFound", () => {
-            clearTimeout(lostTimer);
-            activeTown = town;
-            updateBar(town);
-          });
-          targetEl.addEventListener("targetLost", () => {
-            lostTimer = setTimeout(() => {
-              activeTown = null;
-              updateBar(null);
-            }, 350);
-          });
-        });
-      });
+        render();
+      })();
     </script>
   </body>
 </html>
-Whenever you're ready, send the mockup and photos for the next town (Echuca, target 1) and I'll plug it straight into the same TOWNS setup.
-
-before we do the next town. how do i make this work? i havent set up anything on my end?
-
-You don't need to install anything heavy or pay for hosting—GitHub Pages handles the HTTPS website for free, and MindAR has a free in-browser tool to compile your map images.
-
-Here is the exact step-by-step to get Home running on your phone right now:
-
-1. Compile targets.mind (In Your Browser)
-Open the MindAR Image Targets Compiler ([https://hiukim.github.io/mind-ar-js-doc/tools/compile/](https://hiukim.github.io/mind-ar-js-doc/tools/compile/)).
-
-Drag and drop your map crops in exact order:
-
-0: Home (the only one we've coded so far, so you can even upload just Home for a quick test, or all 7 right now so you never have to recompile later).
-
-1: Echuca
-
-2: Tumut & Canberra
-
-3: Wollongong
-
-4: Newcastle
-
-5: Dubbo
-
-6: Mildura
-
-Click Start, wait for it to finish, then click Download compiled to save targets.mind.
-
-2. Create Your Folder & Save the Files
-On your computer, make a folder (e.g. roadtrip-ar) that looks like this:
-
-Directory tree
-
-Tree
-
-Code
-
-roadtrip-ar/
-
-Copy path
-
-index.html
-copy-paste the code from my previous message
-
-Copy path
-
-targets.mind
-the file you just downloaded
-
-Copy path
-
-assets/
-
-Copy path
-
-home-maple.jpg
-renamed Maple photo
-
-Copy path
-
-home-molly.jpg
-renamed Molly photo
-
-Copy path
-(Double-check that the filenames match lowercase/uppercase exactly—GitHub Pages is case-sensitive.)
-
-3. Upload to GitHub Pages (Free HTTPS Hosting)
-MindAR requires HTTPS to access your phone's camera, so opening index.html locally on your phone won't work.
-
-Go to GitHub, create a New Repository (e.g., roadtrip-ar), set it to Public, and create it.
-
-Click Add file → Upload files, drag in index.html, targets.mind, and the assets folder, then click Commit changes.
-
-Go to Settings → Pages in that repo.
-
-Under Source, choose Deploy from a branch, select main (root /), and hit Save.
-
-Wait ~1–2 minutes and refresh—GitHub will give you a live URL like https://<your-username>.github.io/roadtrip-ar/.
-
-4. Generate the QR Code & Test on Your Phone
-Paste that live GitHub Pages URL into any free QR code generator (e.g. qr-code-generator.com or Chrome's built-in "Create QR Code" button in the address bar) and save/print it onto your map.
-
-Scan it with your phone, Allow camera permissions, and point it at the Home section of your map.
-
-Once you confirm Home tracks and the Maple/Molly cards pop up cleanly on your phone, send over the mockup and photos for Echuca and we'll add it straight into index.html.
-
-where do i upload filers
-
-Right inside the blue Quick setup box in the middle of your screen, look at the small line of text just below the repository URL bar:
-
-"Get started by creating a new file or uploading an existing file."
-
-Click that blue uploading an existing file link.
-
-1
-Open the Upload Page
-10 sec
-Click uploading an existing file inside the blue Quick setup — if you've done this kind of thing before box (directly underneath the [https://github.com/Ny4h/roadtrip-ar.git](https://github.com/Ny4h/roadtrip-ar.git) field).
-Verification: A drag-and-drop area appears saying "Drag files here to add them to your repository".
-
-2
-Drag in Your Files
-30 sec
-Drag index.html, targets.mind, and the entire assets folder (containing home-maple.jpg and home-molly.jpg) straight into that box.
-Verification: All uploaded filenames—including assets/home-maple.jpg and assets/home-molly.jpg—appear listed beneath the upload box.
-
-3
-Commit the Upload
-10 sec
-Scroll down to the Commit changes section and click the green Commit changes button.
-Verification: Your repository reloads showing index.html, targets.mind, and the assets folder in the main file list.
-
-Once they're listed in your repo, go to Settings (top right tab) → Pages (left sidebar), select Deploy from a branch → main → Save, and GitHub will give you your live [https://ny4h.github.io/roadtrip-ar/](https://ny4h.github.io/roadtrip-ar/) link in a minute or two.
-
-do the names of the images in targets.mind matter?
-
-No — not to MindAR itself. Once compiled into targets.mind, MindAR discards the original image filenames and identifies targets strictly by their numeric targetIndex (0, 1, 2, …) in the order you compiled them.
-
-The only place filenames matter is your own sanity and TOWNS mapping:
-
-During compilation: Naming crops clearly (e.g. 00-home.jpg, 01-echuca.jpg, 02-tumut-canberra.jpg) prevents accidental drag-and-drop reordering.
-
-In index.html: Your TOWNS object (0: { ... }, 1: { ... }) must match that same compiled order, and the assets/ photo filenames (home-maple.jpg, home-molly.jpg) must match the src paths in index.html case-sensitively on GitHub Pages.
-
-If you ever forget which index ended up where in targets.mind, the safest fix is to re-compile in a numbered order and keep a quick note in your repo.
-
-i have the webpage open on my phone, its showing the permanent header and the scanning animation but i cant see my camera. my camera indicator on my phone is on and i gave it camera permission
-
-That’s a classic CSS stacking issue with MindAR—your camera is running (which is why the indicator light is on), but it’s being hidden behind the solid black background on html, body!
-
-MindAR injects the live camera <video> element behind the page with a negative z-index (z-index: -2). When body has background: #000;, it paints a solid black sheet right over the top of the camera feed.
-
-The Fix (1 line in index.html)
-In your <style> block, change background: #000; to background: transparent;:
-
-CSS
-html,
-body {
-  margin: 0;
-  padding: 0;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  font-family: "Zilla Slab", Georgia, serif;
-  background: transparent; /* <-- was #000 */
-}
-Quick Ways to Update It on GitHub
-Open your roadtrip-ar repo on GitHub and click index.html.
-
-Click the pencil icon (Edit this file) in the top right of the code box.
-
-Change background: #000; to background: transparent;.
-
-Click Commit changes... → Commit changes.
-
-Wait ~30 seconds for GitHub Pages to redeploy, then hard-refresh the page on your phone (or open it in a fresh tab).
-
-(If you still see a black screen after refreshing, let me know whether you're on Chrome or Safari—sometimes mobile browsers also need playsinline or a tiny video CSS nudge, which we can check next.)
-
-still has the same problem across multiple devices
-
-If multiple devices are still showing the scanning overlay and bottom bar over a black screen even after changing body to transparent, it’s almost certainly A-Frame’s <a-scene> / WebGL canvas or MindAR’s <video> layering, not a single phone’s camera setting.
-
-In the index.html from earlier, there are three very common culprits:
-
-A-Frame’s <a-scene> defaults to opaque rendering unless alpha: true is set in renderer (and background: transparent is set on the scene).
-
-MindAR’s video element can get stuck behind an opaque container or fail to clear if mindar-image-aframe has a CSS/init conflict with renderer="colorManagement: true, physicallyCorrectLights: true".
-
-Asset/target loading stalls — if targets.mind or an image in <a-assets> fails (404 / case mismatch), it can sometimes keep the UI in a weird state, though usually the video still appears.
-
-1. Force Transparent Scene + Video Layering (Quick Edit)
-In index.html, update <a-scene> and add explicit video / canvas rules inside <style>:
-
-CSS
-/* Make sure A-Frame canvas & MindAR video don't block each other */
-.a-canvas {
-  background: transparent !important;
-  z-index: 2 !important;
-}
-
-video {
-  position: fixed !important;
-  top: 0 !important;
-  left: 0 !important;
-  width: 100vw !important;
-  height: 100vh !important;
-  object-fit: cover !important;
-  z-index: 1 !important;
-}
-And on <a-scene>:
-
-HTML
-<a-scene
-  mindar-image="imageTargetSrc: ./targets.mind; maxTrack: 1; filterMinCF: 0.001; filterBeta: 0.01; uiScanning: yes;"
-  embedded
-  color-space="sRGB"
-  renderer="alpha: true; colorManagement: true; antialias: true;"
-  vr-mode-ui="enabled: false"
-  device-orientation-permission-ui="enabled: false"
->
-(Notice removing physicallyCorrectLights: true—in A-Frame 1.5 the attribute name/behavior can differ from Three.js, and embedded helps keep A-Frame from taking over fullscreen with an opaque backdrop.)
-
-2. Verify on GitHub Before Blaming CSS
-Because it happens across every device, check two URLs directly in your phone browser:
-
-[https://ny4h.github.io/roadtrip-ar/targets.mind](https://ny4h.github.io/roadtrip-ar/targets.mind) → should download or return 200, not 404.
-
-[https://ny4h.github.io/roadtrip-ar/assets/home-maple.jpg](https://ny4h.github.io/roadtrip-ar/assets/home-maple.jpg) → should show Maple, not 404.
-
-3. Check for a Script Error Blocking arReady
-On desktop Chrome/Edge (or via remote inspect), open DevTools → Console on the GitHub Pages URL. If mindar-image-aframe.prod.js throws an error during video.play() or navigator.mediaDevices.getUserMedia, the camera LED can still flicker on briefly while startup aborts.
-
-If you paste any Console error (or confirm whether targets.mind loads with 200), I can pinpoint the exact line to change.
-
-sorry, first fix solved it i just wasnt patient. now it doesnt recognise the town when i hold my camera over it
-
-No need to apologize at all—glad the camera feed is actually working now!
-
-When MindAR shows the camera and scanning overlay but never fires targetFound on your Home crop, it's usually one of these culprits:
-
-1. Most Likely Culprits for Your Home Crop
-The crop is too sparse / folded: Look at your Home photo (PXL_20261223_151340787.jpg)—it has a horizontal crease right across the middle, a big vertical line on the left, and large stretches of off-white paper. Hand-drawn maps with lots of empty space can yield fewer feature points than MindAR likes.   
-PXL_20261223_151340787.jpg
-
-Framing & distance mismatch: MindAR expects the compiled crop (not just the tiny pink dot) to fill most of the camera frame, held flat and parallel to the lens without harsh glare off the paper or marker ink.
-
-Compiler order / targetIndex mismatch: If you compiled all 7 crops into targets.mind in a slightly different order than 0: Home, target-0 won't match.
-
-Silent asset/JS failure: If targets.mind or an image in <a-assets> 404'd, or if a JS error happened during startup, tracking can stall quietly.
-
-2. Fast 2-Minute Diagnostic
-Check the live URLs directly in your browser:
-
-[https://ny4h.github.io/roadtrip-ar/targets.mind](https://ny4h.github.io/roadtrip-ar/targets.mind) (confirm it downloads, not a 404 HTML page)
-
-[https://ny4h.github.io/roadtrip-ar/assets/home-maple.jpg](https://ny4h.github.io/roadtrip-ar/assets/home-maple.jpg)
-
-[https://ny4h.github.io/roadtrip-ar/assets/home-molly.jpg](https://ny4h.github.io/roadtrip-ar/assets/home-molly.jpg)
-
-Test targetIndex with a console log: Add a quick arReady and targetFound log in index.html (or check DevTools Console) to confirm MindAR finished loading targets.mind:
-
-JavaScript
-const sceneEl = document.querySelector("a-scene");
-sceneEl.addEventListener("arReady", () => console.log("MindAR ready"));
-sceneEl.addEventListener("arError", (e) => console.error("MindAR error", e.detail));
-Re-check the compiler feature overlay: Re-open the MindAR compiler with your Home crop and verify it actually has dense green/yellow feature dots—especially around the teal coastline, road forks, and Home label—rather than mostly empty corners.
-
-3. Quick Ways to Improve Recognition
-Use a flatter, tighter crop: Re-photograph or scan the Home section straight-on with even lighting, and trim excess blank margins so the inked roads and coastline dominate the frame.
-
-Test against the screen first: Before fighting paper glare, pull up the Home crop image on a laptop/monitor at low brightness and point your phone at it—if it tracks on-screen immediately, it's lighting/glare/creases on the physical map.
-
-Remove the embedded / renderer tweaks if you applied the second snippet: Stick to the first working CSS fix (background: transparent) so you don't introduce extra WebGL regressions while debugging tracking.
-
-If you want to double-check whether targets.mind is actually matching any index, you can temporarily attach a targetFound listener to target-0 (or log event.target.id)—and let me know if you're testing on the folded paper or a flat scan.
-
-im not sure what order i compiled in. ill re do the .mind to only have home for now
-
-Good call—compiling a single-target targets.mind with only Home eliminates index mismatch completely and makes it obvious whether it's a tracking/crop issue or a compiler-order issue.
-
-Quick Checklist for the Single-Target Test
-Compile only Home: Upload just PXL_20261223_151340787.jpg (your Home crop), download the new targets.mind, and replace the one in your roadtrip-ar repo.   
-PXL_20261223_151340787.jpg
-
-Verify feature points: Before downloading, make sure the compiler shows plenty of detected keypoints on the inked roads, coastline, and Home label (creases and big blank margins can reduce matches).   
-PXL_20261223_151340787.jpg
-
-Keep targetIndex: 0: Your existing index.html already expects Home at targetIndex: 0, so no code changes are needed yet.
-
-Test against the crop image first: Once GitHub Pages updates, try pointing your phone at the crop image on a screen in dim-to-moderate light before testing on the folded paper.
-
-When you're ready to add the rest of the towns back, re-compile all 7 in a numbered sequence (e.g., 00-home through 06-mildura) so the indices stay locked.
-
-This looks like a serialized AR / image-tracking data dump (with mojibake/control characters from binary or non-UTF-8 bytes being decoded as text), rather than readable text or a complete image.
-
-What’s recognizable in the payload
-Structure / metadata keys: dataList, targetImage, width, height, trackingData, points, scale, matchingData, maximaPoints, maxima, angle, and descriptors.
-
-Content: A raw data buffer followed by feature-point records (keypoint coordinates/scale/angle and descriptor vectors), which is typical of image-target / feature-matching caches used by computer-vision or WebAR tracking pipelines.
-
-Limitations
-Because the binary bytes were mangled into text (and there is no surrounding schema or explicit request), I can’t reconstruct the original targetImage or reliably parse exact numeric descriptor arrays from this paste.
-
-If you were trying to inspect, convert, or debug a tracking file (for example, checking why a target isn’t matching or converting it for a WebAR project), share the original file format/tool or let me know what you want to do with it.
-
-it was the targets.mind file from the compiler
-
-That makes total sense — MindAR’s .mind compiler outputs a binary packed format (via msgpack / MindAR's image-target compiler), which explains why pasting it straight into chat turned into mojibake with dataList, targetImage, trackingData, and matchingData still visible in ASCII.
-
-Because it’s binary, I can’t reliably edit or repair the file itself from a paste, so here is the fastest way to verify or debug it for your GitHub Pages WebAR book:
-
-Quick sanity checks & fixes
-Confirm target count & dimensions: If you're using MindAR's JS/CLI tooling, deserialize it in a tiny Node/browser script (@msgpack/msgpack / MindAR's compiler loader) to confirm dataList.length matches your page count and width/height weren't accidentally squashed.
-
-Check targetIndex alignment: Your A-Frame/Three.js callout-card logic maps 0-based targetIndex to each page — if a source image was skipped or reordered during compilation, everything after it shifts.
-
-Re-compile from clean PNG/JPGs: If tracking is jittery or missing pages, re-run the compiler on high-contrast, non-glossy exports (avoiding flat borders or near-identical page layouts) and re-commit the fresh targets.mind to your repo.
-
-Watch Git LFS / caching: If you swapped targets.mind on GitHub Pages and still see stale behavior, hard-refresh or bust the URL query (./targets.mind?v=2) while testing.
-
-If you want to debug a specific issue — like a page not locking, targetIndex mismatches, or wiring targets.mind into your index.html — what behavior are you seeing?
-
-how can i isolate the problem
-
-Treat it as a binary-vs-pipeline isolation problem: prove whether targets.mind itself is valid before touching A-Frame, GitHub Pages, or page-switching logic.
-
-1. Verify the .mind file in isolation (no AR scene)
-Re-import it in MindAR’s compiler UI/tool: MindAR’s image-target compiler supports loading an existing .mind file back in to inspect the compiled targets and feature-point overlays (dataList, trackingData, matchingData). If it fails to import or shows empty/clumped keypoints on a page, the file or source image is the culprit.
-
-Bisect the target set: Compile a 1-page .mind file first. If tracking works reliably, add pages in halves (binary search) to catch a single bad page (low contrast, uniform borders, near-duplicate layouts) or an off-by-one targetIndex shift.
-
-Check raw byte sanity: Confirm the file isn't an HTML 404 page, a Git LFS pointer stub, or truncated during upload/download (compare byte size before and after committing).
-
-2. Isolate hosting & caching from tracking
-Test against the exact served URL: Open DevTools Network tab on your GitHub Pages deployment and confirm targets.mind returns 200 with no redirect/auth HTML and expected Content-Length.
-
-Bypass stale caches: Append a cache-buster (./targets.mind?v=test) or test in an incognito window so an older bundle/target file isn't masking a fix.
-
-3. Isolate A-Frame / UI state from targetIndex
-Swap in a minimal targetFound / targetLost logger: Log targetIndex and attach a plain colored box or text label instead of your callout-card/WebAR overlay logic.
-
-Confirm camera & lighting constraints separately: Test holding the printed/screen page flat under even, non-glare light at medium distance so reflections or motion blur don't look like a broken compiler output.
-
-Reading the symptom
-Crashes/parse errors on load → corrupted, truncated, or wrong-version .mind file / bad fetch response.
-
-Loads, never locks → weak feature distribution on that page, glare, or wrong imageTargetSrc path.
-
-Locks onto the wrong overlay → targetIndex mismatch or skipped image during compilation.
-
-Which exact failure are you hitting right now (load error, specific page not detecting, or wrong card showing)?
-
-still nothing showing when i try to scan
-
-When nothing shows at all while scanning — no console logs, no overlay, no fallback UI — the failure is almost always before MindAR even tries to match a page.
-
-Drop a minimal diagnostic index.html next to your GitHub Pages deployment (or temporarily swap out your callout-card glue) so you can see which gate is stopping it:
-
-1. Gate A: Did the page actually boot & fetch targets.mind?
-Add a tiny on-screen status <div> (since phone browsers hide DevTools) and log window.onerror / unhandledrejection.
-
-Verify fetch('./targets.mind') returns 200 with res.arrayBuffer().byteLength > 0 — if it throws or returns HTML, fix the path/base URL first.
-
-2. Gate B: Did A-Frame + MindAR actually initialize?
-Check script load order and version compatibility: A-Frame must load before mindar-image-aframe, and your ESM/UMD MindAR build must match the .mind compiler version you used.
-
-Listen for arReady and arError on <a-scene mindar-image="..."> — if arError fires, camera permissions, HTTPS/localhost context, or WebGL/shader setup is blocking startup.
-
-3. Gate C: Is the camera feed or targetFound firing?
-Confirm a live video feed is visible behind the canvas (if the camera is black or covered by an opaque CSS layer/card, tracking can still be running invisibly).
-
-Attach targetFound / targetLost to a parent entity (mindar-image-target="targetIndex: 0") with a bright <a-box color="red" position="0 0 0.1" scale="0.5 0.5 0.5"> — if the box appears and your callout card doesn't, it's DOM/visibility/z-index wiring rather than scanning.
-
-4. Gate D: Last-resort check on targets.mind
-Test the exact same scene with a 1-target .mind compiled from a high-contrast photo/poster (not a book page). If that scans, your compiled book targets lack enough distinct keypoints; if even that stays blank, the issue is in your HTML/MindAR setup.
-
-If you paste your <a-scene> / script tags and any arError or fetch status you see on screen, I can pinpoint the exact line.
-
-can you add the status screen for m?
-
-Here’s a drop-in on-screen diagnostic status overlay for your MindAR + A-Frame GitHub Pages page. It hooks into window.onerror, unhandledrejection, fetch('./targets.mind'), and A-Frame/MindAR’s arReady, arError, targetFound, and targetLost events so you can see exactly which gate stops on mobile without DevTools.
-
-1. Add the overlay & CSS
-HTML
-<style>
-  #ar-status {
-    position: fixed;
-    left: 8px;
-    right: 8px;
-    bottom: 8px;
-    z-index: 99999;
-    max-height: 42vh;
-    overflow: auto;
-    padding: 8px 10px;
-    border-radius: 8px;
-    background: rgba(15, 20, 28, 0.88);
-    color: #e6edf3;
-    font: 12px/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    pointer-events: none;
-    border: 1px solid rgba(255, 255, 255, 0.16);
-  }
-  #ar-status .ok { color: #56d364; }
-  #ar-status .err { color: #ff7b72; }
-  #ar-status .meta { color: #8b949e; }
-</style>
-
-<div id="ar-status">Booting diagnostic status…</div>
-2. Wire the diagnostic script (run before/alongside your scene init)
-HTML
-<script>
-  (() => {
-    const TARGET_URL = "./targets.mind";
-    const el = document.getElementById("ar-status");
-    const lines = [];
-
-    const state = {
-      fetch: "pending",
-      bytes: null,
-      aframe: typeof window.AFRAME !== "undefined" ? window.AFRAME.version : "missing",
-      ar: "waiting",
-      lastTarget: "none",
-      errors: [],
-    };
-
-    function render() {
-      const errHtml = state.errors.length
-        ? state.errors.slice(-4).map((e) => `<div class="err">ERR: ${escapeHtml(e)}</div>`).join("")
-        : `<div class="meta">ERR: none</div>`;
-
-      el.innerHTML = [
-        `<div>fetch(${escapeHtml(TARGET_URL)}): <span class="${state.fetch === "ok" ? "ok" : "err"}">${escapeHtml(state.fetch)}</span>${state.bytes !== null ? ` (${state.bytes} B)` : ""}</div>`,
-        `<div>A-Frame: ${escapeHtml(state.aframe)} | MindAR: <span class="${state.ar === "ready" ? "ok" : state.ar === "error" ? "err" : "meta"}">${escapeHtml(state.ar)}</span></div>`,
-        <div>target: <b>${escapeHtml(state.lastTarget)}</b></div>`,
-        errHtml,
-        lines.length ? `<div class="meta">${lines.slice(-4).map(escapeHtml).join(" · ")}</div>` : "",
-      ].filter(Boolean).join("");
-    }
-
-    function escapeHtml(s) {
-      return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-    }
-
-    function pushErr(msg) {
-      state.errors.push(String(msg));
-      render();
-    }
-
-    window.addEventListener("error", (ev) => pushErr(ev.message || ev.filename || "window error"));
-    window.addEventListener("unhandledrejection", (ev) => pushErr(ev.reason?.message || ev.reason || "unhandled rejection"));
-
-    // Gate A: verify targets.mind is actually binary data, not 404/LFS HTML
-    fetch(TARGET_URL, { cache: "no-store" })
-      .then(async (res) => {
-        const buf = await res.arrayBuffer();
-        state.bytes = buf.byteLength;
-        if (!res.ok) {
-          state.fetch = `HTTP ${res.status}`;
-          pushErr(`Bad response from ${TARGET_URL}`);
-          return;
-        }
-        const head = new TextDecoder().decode(buf.slice(0, 32));
-        if (head.includes("<!DOCTYPE") || head.includes("<html") || head.includes("version https://git-lfs")) {
-          state.fetch = "HTML/LFS stub";
-          pushErr("targets.mind is not a compiled binary");
-          return;
-        }
-        state.fetch = "ok";
-        render();
-      })
-      .catch((err) => {
-        state.fetch = "failed";
-        pushErr(err?.message || err);
-      });
-
-    // Gate B & C: hook scene and targets once DOM is ready
-    window.addEventListener("DOMContentLoaded", () => {
-      const scene = document.querySelector("a-scene");
-      if (!scene) {
-        pushErr("No <a-scene> found");
-        return;
-      }
-
-      scene.addEventListener("arReady", () => {
-        state.ar = "ready";
-        lines.push("arReady");
-        render();
-      });
-
-      scene.addEventListener("arError", (ev) => {
-        state.ar = "error";
-        pushErr(ev?.detail?.error || "arError");
-      });
-
-      scene.querySelectorAll("[mindar-image-target]").forEach((targetEl) => {
-        const idx = targetEl.getAttribute("mindar-image-target");
-        targetEl.addEventListener("targetFound", () => {
-          state.lastTarget = `found ${idx}`;
-          lines.push(`found:${idx}`);
-          render();
-        });
-        targetEl.addEventListener("targetLost", () => {
-          state.lastTarget = `lost ${idx}`;
-          lines.push(`lost:${idx}`);
-          render();
-        });
-      });
-
-      render();
-    });
-
-    render();
-  })();
-</script>
-What to look for first
-HTML/LFS stub or HTTP 404 → GitHub Pages path or Git LFS pointer issue.
-
-A-Frame: missing or ERR before arReady → script order, CDN/ESM mismatch, or non-HTTPS/camera-permission block.
-
-arReady with fetch: ok, no found: → camera/overlay z-index, target compilation quality, or targetIndex mismatch.
-
-If you paste your <a-scene> block (and what the overlay prints), I can narrow it down further.
-
-include 1. in the full script. (remeber to make the background transparent) how do i use the diagnostic script
-
-Here is the full diagnostic script with #1 (window.onerror + unhandledrejection hooks) included and the background set to transparent (with a subtle border/backdrop blur so it stays readable over the camera feed).
-
-Full diagnostic script (transparent background + error hooks)
-HTML
-<style>
-  #ar-status {
-    position: fixed;
-    left: 8px;
-    right: 8px;
-    bottom: 8px;
-    z-index: 99999;
-    max-height: 42vh;
-    overflow: auto;
-    padding: 8px 10px;
-    border-radius: 8px;
-    background: transparent;
-    color: #e6edf3;
-    font: 12px/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    pointer-events: none;
-    border: 1px solid rgba(255, 255, 255, 0.28);
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95), 0 0 6px rgba(0, 0, 0, 0.85);
-  }
-  #ar-status .ok { color: #56d364; }
-  #ar-status .err { color: #ff7b72; }
-  #ar-status .meta { color: #cbd5e1; }
-</style>
-
-<div id="ar-status">Booting diagnostic status…</div>
-
-<script>
-  (() => {
-    const TARGET_URL = "./targets.mind";
-    const el = document.getElementById("ar-status");
-    const lines = [];
-
-    const state = {
-      fetch: "pending",
-      bytes: null,
-      aframe: typeof window.AFRAME !== "undefined" ? window.AFRAME.version : "missing",
-      ar: "waiting",
-      lastTarget: "none",
-      errors: [],
-    };
-
-    function escapeHtml(s) {
-      return String(s).replace(/[&<>"']/g, (c) => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#39;",
-      }[c]));
-    }
-
-    function render() {
-      const errHtml = state.errors.length
-        ? state.errors.slice(-4).map((e) => `<div class="err">ERR: ${escapeHtml(e)}</div>`).join("")
-        : `<div class="meta">ERR: none</div>`;
-
-      el.innerHTML = [
-        `<div>fetch(${escapeHtml(TARGET_URL)}): <span class="${state.fetch === "ok" ? "ok" : "err"}">${escapeHtml(state.fetch)}</span>${state.bytes !== null ? ` (${state.bytes} B)` : ""}</div>`,
-        `<div>A-Frame: ${escapeHtml(state.aframe)} | MindAR: <span class="${state.ar === "ready" ? "ok" : state.ar === "error" ? "err" : "meta"}">${escapeHtml(state.ar)}</span></div>`,
-        <div>target: <b>${escapeHtml(state.lastTarget)}</b></div>`,
-        errHtml,
-        lines.length ? `<div class="meta">${lines.slice(-4).map(escapeHtml).join(" · ")}</div>` : "",
-      ].filter(Boolean).join("");
-    }
-
-    function pushErr(msg) {
-      state.errors.push(String(msg));
-      render();
-    }
-
-    // 1. Global error & unhandled promise hooks
-    window.addEventListener("error", (ev) => {
-      const loc = ev.filename ? ` (${ev.filename.split("/").pop()}:${ev.lineno || 0})` : "";
-      pushErr(`${ev.message || "window error"}${loc}`);
-    });
-    window.addEventListener("unhandledrejection", (ev) => {
-      const reason = ev.reason?.message || ev.reason || "unhandled rejection";
-      pushErr(`promise: ${reason}`);
-    });
-
-    // Gate A: verify targets.mind is actually binary data, not 404/LFS HTML
-    fetch(TARGET_URL, { cache: "no-store" })
-      .then(async (res) => {
-        const buf = await res.arrayBuffer();
-        state.bytes = buf.byteLength;
-        if (!res.ok) {
-          state.fetch = `HTTP ${res.status}`;
-          pushErr(`Bad response from ${TARGET_URL}`);
-          return;
-        }
-        const head = new TextDecoder().decode(buf.slice(0, 32));
-        if (head.includes("<!DOCTYPE") || head.includes("<html") || head.includes("version https://git-lfs")) {
-          state.fetch = "HTML/LFS stub";
-          pushErr("targets.mind is not a compiled binary");
-          return;
-        }
-        state.fetch = "ok";
-        render();
-      })
-      .catch((err) => {
-        state.fetch = "failed";
-        pushErr(err?.message || err);
-      });
-
-    // Gate B & C: hook scene and targets once DOM is ready
-    window.addEventListener("DOMContentLoaded", () => {
-      const scene = document.querySelector("a-scene");
-      if (!scene) {
-        pushErr("No <a-scene> found");
-        return;
-      }
-
-      scene.addEventListener("arReady", () => {
-        state.ar = "ready";
-        lines.push("arReady");
-        render();
-      });
-
-      scene.addEventListener("arError", (ev) => {
-        state.ar = "error";
-        pushErr(ev?.detail?.error || "arError");
-      });
-
-      scene.querySelectorAll("[mindar-image-target]").forEach((targetEl) => {
-        const idx = targetEl.getAttribute("mindar-image-target");
-        targetEl.addEventListener("targetFound", () => {
-          state.lastTarget = `found ${idx}`;
-          lines.push(`found:${idx}`);
-          render();
-        });
-        targetEl.addEventListener("targetLost", () => {
-          state.lastTarget = `lost ${idx}`;
-          lines.push(`lost:${idx}`);
-          render();
-        });
-      });
-
-      render();
-    });
-
-    render();
-  })();
-</script>
-How to use it
-Place it in your page: Paste the <style>, <div id="ar-status">, and <script> right before </body> in your index.html (or temporary test copy).
-
-Match your path if needed: If your compiled file isn't beside index.html (for example, ./assets/targets.mind), update const TARGET_URL = "./assets/targets.mind"; to match your <a-scene mindar-image="imageTargetSrc: ..."> attribute.
-
-Deploy & bust cache: Push to GitHub Pages, then open the URL on your phone in an incognito/private tab (or add ?v=diag) so an old service worker or cached index.html doesn't hide the overlay.
-
-Read the bottom edge while scanning:
-
-If ERR: fills up before arReady, fix that script/module/promise error first.
-
-If fetch says HTML/LFS stub or HTTP 404, your .mind path or Git LFS setup is wrong.
-
-If MindAR: ready and fetch: ok but target: stays none while scanning a page, the issue is tracking/target compilation or camera framing rather than page boot.
-
-Remove it when done: Delete the <style>, <div>, and <script> once scanning works so your final WebAR book stays clean.
-
-is that script to replace my index.html?
-
-No — it’s a snippet to paste inside your existing index.html, not a full replacement.
-
-If you replace the whole file with it, you’ll wipe out your A-Frame/MindAR scripts, <a-scene>, and callout-card glue, so nothing would scan at all.
-
-Where it goes in your existing index.html
-Keep your existing <head> (A-Frame, MindAR, styles), <a-scene mindar-image="imageTargetSrc: ./targets.mind; ...">, and target/callout-card markup.
-
-Paste the <style>, <div id="ar-status">, and <script> block right before </body>.
-
-Quick option: a standalone test file
-If you want to isolate your scene from your callout-card UI without touching index.html, save a temporary debug.html in the same folder with just your minimal <a-scene> + <a-box> on targetIndex: 0 plus that snippet, and open .../debug.html on your phone.
-
-do a standalone test file
-
-Your HTML file is ready
-
-HTML icon
-debug
- HTML 
-debug.html is a standalone minimal MindAR + A-Frame test page with the transparent diagnostic overlay and global error hooks built in.
-
-How to run it
-Drop it next to targets.mind: Put debug.html in the same folder as your index.html and targets.mind (or edit both imageTargetSrc and TARGET_URL inside the file if your .mind file is in a subfolder).
-
-Push to GitHub Pages and open .../debug.html on your phone (use an incognito/private tab or add ?v=1 if you want to bypass cache).
-
-Check the overlay & scan target 0:
-
-If fetch(./targets.mind) fails or says HTML/LFS stub, fix the path or Git LFS setup first.
-
-If MindAR hits error or ERR: prints a message, that's the blocker before tracking even starts.
-
-If fetch is ok, MindAR is ready, and a bright red cube + green plane pops up on target 0, your .mind file and camera work — meaning the issue is inside your index.html callout-card/UI layer.
-
-When you're done testing, just delete debug.html from the repo.
-
-
-
-
-
-
-
-Gemini is AI and can make mistakes.
-
-Processed and analysed in code
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-  <title>MindAR Standalone Debug</title>
-
-  <!-- A-Frame + MindAR (must load A-Frame first) -->
-  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
-
-  <style>
-    html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background: #000;
-    }
-
-    #ar-status {
-      position: fixed;
-      left: 8px;
-      right: 8px;
-      bottom: 8px;
-      z-index: 99999;
-      max-height: 42vh;
-      overflow: auto;
-      padding: 8px 10px;
-      border-radius: 8px;
-      background: transparent;
-      color: #e6edf3;
-      font: 12px/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      pointer-events: none;
-      border: 1px solid rgba(255, 255, 255, 0.28);
-      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95), 0 0 6px rgba(0, 0, 0, 0.85);
-    }
-    #ar-status .ok { color: #56d364; }
-    #ar-status .err { color: #ff7b72; }
-    #ar-status .meta { color: #cbd5e1; }
-  </style>
-</head>
-<body>
-  <!-- Minimal MindAR Scene: shows a bright cube on targetIndex 0 -->
-  <a-scene
-    mindar-image="imageTargetSrc: ./targets.mind; autoStart: true; uiLoading: yes; uiScanning: yes; uiError: yes;"
-    color-space="sRGB"
-    renderer="colorManagement: true, physicallyCorrectLights"
-    vr-mode-ui="enabled: false"
-    device-orientation-permission-ui="enabled: false"
-  >
-    <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
-
-    <a-entity mindar-image-target="targetIndex: 0">
-      <a-box color="#ff3b30" position="0 0 0.25" scale="0.5 0.5 0.5" opacity="0.9"></a-box>
-      <a-plane color="#00ff88" position="0 0 0" width="1" height="0.6" opacity="0.35"></a-plane>
-    </a-entity>
-  </a-scene>
-
-  <!-- Transparent On-Screen Diagnostic Overlay -->
-  <div id="ar-status">Booting diagnostic status…</div>
-
-  <script>
-    (() => {
-      const TARGET_URL = "./targets.mind";
-      const el = document.getElementById("ar-status");
-      const lines = [];
-
-      const state = {
-        fetch: "pending",
-        bytes: null,
-        aframe: typeof window.AFRAME !== "undefined" ? window.AFRAME.version : "missing",
-        ar: "waiting",
-        lastTarget: "none",
-        errors: [],
-      };
-
-      function escapeHtml(s) {
-        return String(s).replace(/[&<>"']/g, (c) => ({
-          "&": "&amp;",
-          "<": "&lt;",
-          ">": "&gt;",
-          '"': "&quot;",
-          "'": "&#39;",
-        }[c]));
-      }
-
-      function render() {
-        const errHtml = state.errors.length
-          ? state.errors.slice(-4).map((e) => `<div class="err">ERR: ${escapeHtml(e)}</div>`).join("")
-          : `<div class="meta">ERR: none</div>`;
-
-        el.innerHTML = [
-          `<div>fetch(${escapeHtml(TARGET_URL)}): <span class="${state.fetch === "ok" ? "ok" : "err"}">${escapeHtml(state.fetch)}</span>${state.bytes !== null ? ` (${state.bytes} B)` : ""}</div>`,
-          `<div>A-Frame: ${escapeHtml(state.aframe)} | MindAR: <span class="${state.ar === "ready" ? "ok" : state.ar === "error" ? "err" : "meta"}">${escapeHtml(state.ar)}</span></div>`,
-          `<div>target: <b>${escapeHtml(state.lastTarget)}</b></div>`,
-          errHtml,
-          lines.length ? `<div class="meta">${lines.slice(-4).map(escapeHtml).join(" · ")}</div>` : "",
-        ].filter(Boolean).join("");
-      }
-
-      function pushErr(msg) {
-        state.errors.push(String(msg));
-        render();
-      }
-
-      // 1. Global error & unhandled promise hooks
-      window.addEventListener("error", (ev) => {
-        const loc = ev.filename ? ` (${ev.filename.split("/").pop()}:${ev.lineno || 0})` : "";
-        pushErr(`${ev.message || "window error"}${loc}`);
-      });
-      window.addEventListener("unhandledrejection", (ev) => {
-        const reason = ev.reason?.message || ev.reason || "unhandled rejection";
-        pushErr(`promise: ${reason}`);
-      });
-
-      // Gate A: verify targets.mind is actually binary data, not 404/LFS HTML
-      fetch(TARGET_URL, { cache: "no-store" })
-        .then(async (res) => {
-          const buf = await res.arrayBuffer();
-          state.bytes = buf.byteLength;
-          if (!res.ok) {
-            state.fetch = `HTTP ${res.status}`;
-            pushErr(`Bad response from ${TARGET_URL}`);
-            return;
-          }
-          const head = new TextDecoder().decode(buf.slice(0, 32));
-          if (head.includes("<!DOCTYPE") || head.includes("<html") || head.includes("version https://git-lfs")) {
-            state.fetch = "HTML/LFS stub";
-            pushErr("targets.mind is not a compiled binary");
-            return;
-          }
-          state.fetch = "ok";
-          render();
-        })
-        .catch((err) => {
-          state.fetch = "failed";
-          pushErr(err?.message || err);
-        });
-
-      // Gate B & C: hook scene and targets once DOM is ready
-      window.addEventListener("DOMContentLoaded", () => {
-        const scene = document.querySelector("a-scene");
-        if (!scene) {
-          pushErr("No <a-scene> found");
-          return;
-        }
-
-        scene.addEventListener("arReady", () => {
-          state.ar = "ready";
-          lines.push("arReady");
-          render();
-        });
-
-        scene.addEventListener("arError", (ev) => {
-          state.ar = "error";
-          pushErr(ev?.detail?.error || "arError");
-        });
-
-        scene.querySelectorAll("[mindar-image-target]").forEach((targetEl) => {
-          const idx = targetEl.getAttribute("mindar-image-target");
-          targetEl.addEventListener("targetFound", () => {
-            state.lastTarget = `found ${idx}`;
-            lines.push(`found:${idx}`);
-            render();
-          });
-          targetEl.addEventListener("targetLost", () => {
-            state.lastTarget = `lost ${idx}`;
-            lines.push(`lost:${idx}`);
-            render();
-          });
-        });
-
-        render();
-      });
-
-      render();
-    })();
-  </script>
-</body>
-</html>
-debug.html
-Displaying debug.html.
