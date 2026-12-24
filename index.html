@@ -34,6 +34,7 @@
         overflow: hidden;
         font-family: "Zilla Slab", Georgia, serif;
         background: transparent;
+        touch-action: manipulation;
       }
 
       /* Force-hide A-Frame VR button on all devices */
@@ -44,7 +45,7 @@
         display: none !important;
       }
 
-      /* Bottom bar container: supports single bar OR split 2-up bars (Tumut | Canberra) */
+      /* Bottom bar container */
       #town-bar-wrap {
         position: fixed;
         left: 12px;
@@ -57,7 +58,7 @@
         opacity: 0;
         transform: translateY(10px);
         pointer-events: none;
-        transition: opacity 0.3s ease, transform 0.3s ease;
+        transition: opacity 0.25s ease, transform 0.25s ease;
       }
 
       #town-bar-wrap.visible {
@@ -209,7 +210,7 @@
     </style>
   </head>
   <body>
-    <!-- Bottom Bar Wrapper (renders 1 bar or 2 split bars when target has multiple towns) -->
+    <!-- Bottom Bar Wrapper -->
     <div id="town-bar-wrap" aria-hidden="true"></div>
 
     <!-- Stationary Details Callout -->
@@ -228,41 +229,41 @@
     </div>
 
     <a-scene
-      mindar-image="imageTargetSrc: ./targets.mind; maxTrack: 2; filterMinCF: 0.0001; filterBeta: 0.001; warmupTolerance: 4; missTolerance: 10; uiScanning: yes;"
+      mindar-image="imageTargetSrc: ./targets.mind; maxTrack: 2; filterMinCF: 0.0003; filterBeta: 0.003; warmupTolerance: 3; missTolerance: 10; uiScanning: yes;"
       color-space="sRGB"
       renderer="colorManagement: true; physicallyCorrectLights: true; antialias: true;"
       vr-mode-ui="enabled: false"
       xr-mode-ui="enabled: false"
       device-orientation-permission-ui="enabled: false"
-      closest-town-tracker
+      manual-dot-controller
     >
       <a-assets>
-        <!-- Home (target 0) -->
+        <!-- Home (target 1) -->
         <img id="home-maple" src="./assets/home/home-maple.jpg" crossorigin="anonymous" />
         <img id="home-molly" src="./assets/home/home-molly.jpg" crossorigin="anonymous" />
-        <!-- Echuca (target 1) -->
+        <!-- Echuca (target 2) -->
         <img id="echuca-winery" src="./assets/echuca/echuca-winery.jpg" crossorigin="anonymous" />
         <img id="echuca-arbuthnot" src="./assets/echuca/echuca-boat.jpg" crossorigin="anonymous" />
         <img id="echuca-motel" src="./assets/echuca/echuca-motel.jpg" crossorigin="anonymous" />
-        <!-- Tumut & Canberra (target 2) -->
+        <!-- Tumut & Canberra (target 3) -->
         <img id="tumut-river" src="./assets/tumutcanberra/tumut-river.jpg" crossorigin="anonymous" />
         <img id="tumut-caves" src="./assets/tumutcanberra/tumut-caves.jpg" crossorigin="anonymous" />
         <img id="tumut-cabin" src="./assets/tumutcanberra/tumut-cabin.jpg" crossorigin="anonymous" />
         <img id="canberra-apartment" src="./assets/tumutcanberra/canberra-apartment.jpg" crossorigin="anonymous" />
         <img id="canberra-fireworks" src="./assets/tumutcanberra/canberra-fireworks.jpg" crossorigin="anonymous" />
         <img id="canberra-parliment" src="./assets/tumutcanberra/canberra-parliment.jpg" crossorigin="anonymous" />
-        <!-- Wollongong (target 3) -->
+        <!-- Wollongong (target 4) -->
         <img id="wollongong-bridge" src="./assets/wollongong/wollongong-bridge.jpg" crossorigin="anonymous" />
         <img id="wollongong-beach" src="./assets/wollongong/wollongong-beach.jpg" crossorigin="anonymous" />
         <img id="wollongong-rockpool" src="./assets/wollongong/wollongong-rockpool.jpg" crossorigin="anonymous" />
-        <!-- Newcastle (target 4) -->
+        <!-- Newcastle (target 5) -->
         <img id="newcastle-studio" src="./assets/newcastle/newcastle-studio.jpg" crossorigin="anonymous" />
         <img id="newcastle-bogey" src="./assets/newcastle/newcastle-bogey.jpg" crossorigin="anonymous" />
         <img id="newcastle-beach" src="./assets/newcastle/newcastle-beach.jpg" crossorigin="anonymous" />
-        <!-- Dubbo (target 5) -->
+        <!-- Dubbo (target 6) -->
         <img id="dubbo-garden" src="./assets/dubbo/dubbo-garden.jpg" crossorigin="anonymous" />
         <img id="dubbo-telescope" src="./assets/dubbo/dubbo-telescope.jpg" crossorigin="anonymous" />
-        <!-- Mildura (target 6) -->
+        <!-- Mildura (target 7) -->
         <img id="mildura-house" src="./assets/mildura/mildura-house.jpg" crossorigin="anonymous" />
         <img id="mildura-botanic" src="./assets/mildura/mildura-botanic.jpg" crossorigin="anonymous" />
         <img id="mildura-river" src="./assets/mildura/mildura-river.jpg" crossorigin="anonymous" />
@@ -278,39 +279,45 @@
             visible="false"
             position="0 0 0.008"
             radius-inner="0.018"
-            radius-outer="0.030"
-            material="color: #ec408d; opacity: 0.6; transparent: true; side: double;"
+            radius-outer="0.032"
+            material="color: #ec408d; opacity: 0.65; transparent: true; side: double;"
           ></a-ring>
+
+          <!-- Floating card shelf anchored above all 8 dots & labels -->
+          <a-entity id="ov-card-cluster" visible="false">
+            <a-entity id="ov-cluster-lines"></a-entity>
+          </a-entity>
+
           <a-entity id="ov-home" position="-0.382 -0.040 0.02">
-            <a-entity id="ov-pin-home" rotation="90 0 0" scale="0.060 0.060 0.060"></a-entity>
+            <a-entity id="ov-pin-home" rotation="90 0 0" scale="0.064 0.064 0.064"></a-entity>
             <a-plane id="ov-label-home" position="0.055 -0.052 0.01" width="0.14" height="0.042" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
           </a-entity>
           <a-entity id="ov-mildura" position="-0.185 0.025 0.02">
-            <a-entity id="ov-pin-mildura" rotation="90 0 0" scale="0.060 0.060 0.060"></a-entity>
+            <a-entity id="ov-pin-mildura" rotation="90 0 0" scale="0.064 0.064 0.064"></a-entity>
             <a-plane id="ov-label-mildura" position="0.0 0.062 0.01" width="0.16" height="0.042" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
           </a-entity>
           <a-entity id="ov-echuca" position="-0.018 -0.122 0.02">
-            <a-entity id="ov-pin-echuca" rotation="90 0 0" scale="0.060 0.060 0.060"></a-entity>
+            <a-entity id="ov-pin-echuca" rotation="90 0 0" scale="0.064 0.064 0.064"></a-entity>
             <a-plane id="ov-label-echuca" position="0.0 -0.058 0.01" width="0.15" height="0.042" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
           </a-entity>
           <a-entity id="ov-tumut" position="0.194 -0.062 0.02">
-            <a-entity id="ov-pin-tumut" rotation="90 0 0" scale="0.060 0.060 0.060"></a-entity>
+            <a-entity id="ov-pin-tumut" rotation="90 0 0" scale="0.064 0.064 0.064"></a-entity>
             <a-plane id="ov-label-tumut" position="-0.055 -0.058 0.01" width="0.14" height="0.042" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
           </a-entity>
           <a-entity id="ov-canberra" position="0.259 -0.055 0.02">
-            <a-entity id="ov-pin-canberra" rotation="90 0 0" scale="0.060 0.060 0.060"></a-entity>
+            <a-entity id="ov-pin-canberra" rotation="90 0 0" scale="0.064 0.064 0.064"></a-entity>
             <a-plane id="ov-label-canberra" position="0.055 -0.058 0.01" width="0.17" height="0.042" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
           </a-entity>
           <a-entity id="ov-wollongong" position="0.354 0.021 0.02">
-            <a-entity id="ov-pin-wollongong" rotation="90 0 0" scale="0.060 0.060 0.060"></a-entity>
+            <a-entity id="ov-pin-wollongong" rotation="90 0 0" scale="0.064 0.064 0.064"></a-entity>
             <a-plane id="ov-label-wollongong" position="-0.095 0.012 0.01" width="0.20" height="0.042" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
           </a-entity>
           <a-entity id="ov-newcastle" position="0.400 0.131 0.02">
-            <a-entity id="ov-pin-newcastle" rotation="90 0 0" scale="0.060 0.060 0.060"></a-entity>
+            <a-entity id="ov-pin-newcastle" rotation="90 0 0" scale="0.064 0.064 0.064"></a-entity>
             <a-plane id="ov-label-newcastle" position="-0.090 0.012 0.01" width="0.18" height="0.042" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
           </a-entity>
           <a-entity id="ov-dubbo" position="0.225 0.174 0.02">
-            <a-entity id="ov-pin-dubbo" rotation="90 0 0" scale="0.060 0.060 0.060"></a-entity>
+            <a-entity id="ov-pin-dubbo" rotation="90 0 0" scale="0.064 0.064 0.064"></a-entity>
             <a-plane id="ov-label-dubbo" position="0.0 0.062 0.01" width="0.14" height="0.042" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
           </a-entity>
         </a-entity>
@@ -351,7 +358,6 @@
         <a-entity id="echuca-lines"></a-entity>
         <a-entity id="echuca-pin" position="-0.02 -0.01 0.02" rotation="90 0 0" scale="0.16 0.16 0.16"></a-entity>
 
-        <!-- Top-Left Polaroid: St Annes winery -->
         <a-plane
           id="card-echuca-winery"
           position="-0.36 0.38 0.03"
@@ -360,7 +366,6 @@
           material="transparent: true; alphaTest: 0.01; side: double;"
         ></a-plane>
 
-        <!-- Top-Right Summary Info Card: Echuca -->
         <a-plane
           id="card-echuca-info"
           position="0.34 0.32 0.04"
@@ -369,7 +374,6 @@
           material="transparent: true; alphaTest: 0.01; side: double;"
         ></a-plane>
 
-        <!-- Bottom-Left Polaroid: The Arbuthnot -->
         <a-plane
           id="card-echuca-arbuthnot"
           position="-0.36 -0.34 0.03"
@@ -378,7 +382,6 @@
           material="transparent: true; alphaTest: 0.01; side: double;"
         ></a-plane>
 
-        <!-- Bottom-Right Polaroid: Pastoral Motel (sorry) -->
         <a-plane
           id="card-echuca-motel"
           position="0.28 -0.27 0.03"
@@ -388,17 +391,15 @@
         ></a-plane>
       </a-entity>
 
-      <!-- Target 3: Tumut & Canberra (dual pins, extra breathing room) -->
+      <!-- Target 3: Tumut & Canberra (dual pins) -->
       <a-entity id="target-3" mindar-image-target="targetIndex: 3">
-        <!-- Leader lines -->
         <a-entity id="tumut-lines"></a-entity>
         <a-entity id="canberra-lines"></a-entity>
 
-        <!-- Separate 3D pins for Tumut (left) and Canberra (right) -->
         <a-entity id="tumut-pin" position="-0.18 -0.02 0.02" rotation="90 0 0" scale="0.14 0.14 0.14"></a-entity>
         <a-entity id="canberra-pin" position="0.16 0.00 0.02" rotation="90 0 0" scale="0.14 0.14 0.14"></a-entity>
 
-        <!-- TUMUT CARDS (spaced outward to the left & top/bottom) -->
+        <!-- TUMUT CARDS -->
         <a-plane
           id="card-tumut-river"
           position="-0.56 0.45 0.03"
@@ -431,7 +432,7 @@
           material="transparent: true; alphaTest: 0.01; side: double;"
         ></a-plane>
 
-        <!-- CANBERRA CARDS (spaced outward to the right & bottom) -->
+        <!-- CANBERRA CARDS -->
         <a-plane
           id="card-canberra-apartment"
           position="0.54 0.39 0.03"
@@ -470,7 +471,6 @@
         <a-entity id="wollongong-lines"></a-entity>
         <a-entity id="wollongong-pin" position="0.00 -0.05 0.02" rotation="90 0 0" scale="0.16 0.16 0.16"></a-entity>
 
-        <!-- Top-Left Polaroid: Very cool bridge (to drive on) -->
         <a-plane
           id="card-wollongong-bridge"
           position="-0.40 0.28 0.03"
@@ -479,7 +479,6 @@
           material="transparent: true; alphaTest: 0.01; side: double;"
         ></a-plane>
 
-        <!-- Right Polaroid: Pretty beaches -->
         <a-plane
           id="card-wollongong-beach"
           position="0.48 0.08 0.03"
@@ -488,7 +487,6 @@
           material="transparent: true; alphaTest: 0.01; side: double;"
         ></a-plane>
 
-        <!-- Bottom-Left Summary Info Card: Wollongong -->
         <a-plane
           id="card-wollongong-info"
           position="-0.36 -0.26 0.04"
@@ -497,7 +495,6 @@
           material="transparent: true; alphaTest: 0.01; side: double;"
         ></a-plane>
 
-        <!-- Bottom-Right Polaroid: Swimming rockpools -->
         <a-plane
           id="card-wollongong-rockpool"
           position="0.28 -0.44 0.03"
@@ -512,7 +509,6 @@
         <a-entity id="newcastle-lines"></a-entity>
         <a-entity id="newcastle-pin" position="0.00 -0.02 0.02" rotation="90 0 0" scale="0.16 0.16 0.16"></a-entity>
 
-        <!-- Top-Left Polaroid: Cute studio (with dogs!) -->
         <a-plane
           id="card-newcastle-studio"
           position="-0.40 0.34 0.03"
@@ -521,7 +517,6 @@
           material="transparent: true; alphaTest: 0.01; side: double;"
         ></a-plane>
 
-        <!-- Top-Right Polaroid: Bogey hole swimming -->
         <a-plane
           id="card-newcastle-bogey"
           position="0.36 0.30 0.03"
@@ -530,7 +525,6 @@
           material="transparent: true; alphaTest: 0.01; side: double;"
         ></a-plane>
 
-        <!-- Bottom-Left Summary Info Card: Newcastle -->
         <a-plane
           id="card-newcastle-info"
           position="-0.36 -0.28 0.04"
@@ -539,7 +533,6 @@
           material="transparent: true; alphaTest: 0.01; side: double;"
         ></a-plane>
 
-        <!-- Bottom-Right Polaroid: Nelson bay beaches -->
         <a-plane
           id="card-newcastle-beach"
           position="0.42 -0.20 0.03"
@@ -554,7 +547,6 @@
         <a-entity id="dubbo-lines"></a-entity>
         <a-entity id="dubbo-pin" position="0.00 0.02 0.02" rotation="90 0 0" scale="0.16 0.16 0.16"></a-entity>
 
-        <!-- Top-Left Polaroid: Japanese garden -->
         <a-plane
           id="card-dubbo-garden"
           position="-0.40 0.34 0.03"
@@ -563,7 +555,6 @@
           material="transparent: true; alphaTest: 0.01; side: double;"
         ></a-plane>
 
-        <!-- Bottom-Left Polaroid: Parkes radio telescope! -->
         <a-plane
           id="card-dubbo-telescope"
           position="-0.40 -0.32 0.03"
@@ -572,7 +563,6 @@
           material="transparent: true; alphaTest: 0.01; side: double;"
         ></a-plane>
 
-        <!-- Right Summary Info Card: Dubbo -->
         <a-plane
           id="card-dubbo-info"
           position="0.40 -0.14 0.04"
@@ -587,7 +577,6 @@
         <a-entity id="mildura-lines"></a-entity>
         <a-entity id="mildura-pin" position="-0.02 -0.02 0.02" rotation="90 0 0" scale="0.16 0.16 0.16"></a-entity>
 
-        <!-- Top-Left Polaroid: Basic but nice AirBnB -->
         <a-plane
           id="card-mildura-house"
           position="-0.40 0.34 0.03"
@@ -596,7 +585,6 @@
           material="transparent: true; alphaTest: 0.01; side: double;"
         ></a-plane>
 
-        <!-- Top-Right Polaroid: Inland Botanic Garden -->
         <a-plane
           id="card-mildura-botanic"
           position="0.36 0.28 0.03"
@@ -605,7 +593,6 @@
           material="transparent: true; alphaTest: 0.01; side: double;"
         ></a-plane>
 
-        <!-- Bottom-Left Polaroid: Wander along the Murray -->
         <a-plane
           id="card-mildura-river"
           position="-0.38 -0.32 0.03"
@@ -614,7 +601,6 @@
           material="transparent: true; alphaTest: 0.01; side: double;"
         ></a-plane>
 
-        <!-- Bottom-Right Summary Info Card: Mildura -->
         <a-plane
           id="card-mildura-info"
           position="0.40 -0.18 0.04"
@@ -626,11 +612,10 @@
     </a-scene>
 
     <script>
-      // Each targetIndex holds an array of 1 or more town entries so multi-town targets
-      // automatically get separate 3D pins, leader lines, info cards, and split bottom bars.
       const TARGETS = {
         1: [
           {
+            id: "home",
             badge: "HOME",
             title: "HOME",
             subtitle: "ADELAIDE HILLS • START",
@@ -647,14 +632,15 @@
             infoPlaneId: "card-home-info",
             pinPos: [-0.02, -0.02, 0.02],
             lineTargets: [
-              [-0.22, 0.20, 0.015], // toward Maple
-              [0.22, 0.17, 0.015],  // toward Info card
-              [0.19, -0.13, 0.015], // toward Molly
+              [-0.22, 0.20, 0.015],
+              [0.22, 0.17, 0.015],
+              [0.19, -0.13, 0.015],
             ],
           },
         ],
         2: [
           {
+            id: "echuca",
             badge: "ECHUCA",
             title: "ECHUCA",
             subtitle: "STOP 1 • MURRAY RIVER",
@@ -672,15 +658,16 @@
             infoPlaneId: "card-echuca-info",
             pinPos: [-0.02, -0.01, 0.02],
             lineTargets: [
-              [-0.20, 0.21, 0.015],  // toward St Annes winery
-              [0.18, 0.19, 0.015],   // toward Info card
-              [-0.20, -0.17, 0.015], // toward The Arbuthnot
-              [0.13, -0.13, 0.015],  // toward Pastoral Motel
+              [-0.20, 0.21, 0.015],
+              [0.18, 0.19, 0.015],
+              [-0.20, -0.17, 0.015],
+              [0.13, -0.13, 0.015],
             ],
           },
         ],
         3: [
           {
+            id: "tumut",
             badge: "TUMUT",
             title: "TUMUT",
             subtitle: "STOP 2 • SNOWY MOUNTAINS",
@@ -698,13 +685,14 @@
             infoPlaneId: "card-tumut-info",
             pinPos: [-0.18, -0.02, 0.02],
             lineTargets: [
-              [-0.42, 0.30, 0.015],  // toward Tumut River
-              [-0.12, 0.20, 0.015],  // toward Tumut Info card
-              [-0.42, -0.11, 0.015], // toward Yarrangobilly Caves
-              [-0.24, -0.34, 0.015], // toward Cute "log" cabin
+              [-0.42, 0.30, 0.015],
+              [-0.12, 0.20, 0.015],
+              [-0.42, -0.11, 0.015],
+              [-0.24, -0.34, 0.015],
             ],
           },
           {
+            id: "canberra",
             badge: "CANBERRA",
             title: "CANBERRA",
             subtitle: "STOP 3 • ACT",
@@ -722,15 +710,16 @@
             infoPlaneId: "card-canberra-info",
             pinPos: [0.16, 0.00, 0.02],
             lineTargets: [
-              [0.40, 0.23, 0.015],   // toward AirBnB apartment!
-              [0.18, -0.05, 0.015],  // toward Canberra Info card
-              [0.45, -0.17, 0.015],  // toward New Years fireworks
-              [0.30, -0.40, 0.015],  // toward Parliament House
+              [0.40, 0.23, 0.015],
+              [0.18, -0.05, 0.015],
+              [0.45, -0.17, 0.015],
+              [0.30, -0.40, 0.015],
             ],
           },
         ],
         4: [
           {
+            id: "wollongong",
             badge: "WOLLONGONG",
             title: "WOLLONGONG",
             subtitle: "STOP 4 • SOUTH COAST",
@@ -748,15 +737,16 @@
             infoPlaneId: "card-wollongong-info",
             pinPos: [0.00, -0.05, 0.02],
             lineTargets: [
-              [-0.22, 0.16, 0.015],  // toward bridge
-              [0.29, 0.05, 0.015],   // toward beach
-              [-0.18, -0.17, 0.015], // toward info card
-              [0.14, -0.28, 0.015],  // toward rockpools
+              [-0.22, 0.16, 0.015],
+              [0.29, 0.05, 0.015],
+              [-0.18, -0.17, 0.015],
+              [0.14, -0.28, 0.015],
             ],
           },
         ],
         5: [
           {
+            id: "newcastle",
             badge: "NEWCASTLE",
             title: "NEWCASTLE",
             subtitle: "STOP 5 • CENTRAL COAST",
@@ -774,15 +764,16 @@
             infoPlaneId: "card-newcastle-info",
             pinPos: [0.00, -0.02, 0.02],
             lineTargets: [
-              [-0.22, 0.20, 0.015],  // toward studio
-              [0.20, 0.16, 0.015],   // toward bogey hole
-              [-0.18, -0.17, 0.015], // toward info card
-              [0.22, -0.14, 0.015],  // toward Nelson bay beaches
+              [-0.22, 0.20, 0.015],
+              [0.20, 0.16, 0.015],
+              [-0.18, -0.17, 0.015],
+              [0.22, -0.14, 0.015],
             ],
           },
         ],
         6: [
           {
+            id: "dubbo",
             badge: "DUBBO",
             title: "DUBBO",
             subtitle: "STOP 6 • CENTRAL WEST NSW",
@@ -799,14 +790,15 @@
             infoPlaneId: "card-dubbo-info",
             pinPos: [0.00, 0.02, 0.02],
             lineTargets: [
-              [-0.22, 0.18, 0.015],  // toward Japanese garden
-              [-0.22, -0.17, 0.015], // toward Parkes radio telescope
-              [0.20, -0.07, 0.015],  // toward info card
+              [-0.22, 0.18, 0.015],
+              [-0.22, -0.17, 0.015],
+              [0.20, -0.07, 0.015],
             ],
           },
         ],
         7: [
           {
+            id: "mildura",
             badge: "MILDURA",
             title: "MILDURA",
             subtitle: "STOP 7 • MURRAY RIVER",
@@ -824,16 +816,129 @@
             infoPlaneId: "card-mildura-info",
             pinPos: [-0.02, -0.02, 0.02],
             lineTargets: [
-              [-0.22, 0.19, 0.015],  // toward AirBnB
-              [0.18, 0.14, 0.015],   // toward Botanic Garden
-              [-0.20, -0.17, 0.015], // toward Murray River
-              [0.20, -0.11, 0.015],  // toward info card
+              [-0.22, 0.19, 0.015],
+              [0.18, 0.14, 0.015],
+              [-0.20, -0.17, 0.015],
+              [0.20, -0.11, 0.015],
             ],
           },
         ],
       };
 
-      // --- 3D Teardrop Map Pin Builder (matches style reference) ---
+      const OVERVIEW_PINS = [
+        { id: "home", containerId: "ov-home", pinId: "ov-pin-home", labelId: "ov-label-home", targetIdx: 1, town: TARGETS[1][0] },
+        { id: "echuca", containerId: "ov-echuca", pinId: "ov-pin-echuca", labelId: "ov-label-echuca", targetIdx: 2, town: TARGETS[2][0] },
+        { id: "tumut", containerId: "ov-tumut", pinId: "ov-pin-tumut", labelId: "ov-label-tumut", targetIdx: 3, town: TARGETS[3][0] },
+        { id: "canberra", containerId: "ov-canberra", pinId: "ov-pin-canberra", labelId: "ov-label-canberra", targetIdx: 3, town: TARGETS[3][1] },
+        { id: "wollongong", containerId: "ov-wollongong", pinId: "ov-pin-wollongong", labelId: "ov-label-wollongong", targetIdx: 4, town: TARGETS[4][0] },
+        { id: "newcastle", containerId: "ov-newcastle", pinId: "ov-pin-newcastle", labelId: "ov-label-newcastle", targetIdx: 5, town: TARGETS[5][0] },
+        { id: "dubbo", containerId: "ov-dubbo", pinId: "ov-pin-dubbo", labelId: "ov-label-dubbo", targetIdx: 6, town: TARGETS[6][0] },
+        { id: "mildura", containerId: "ov-mildura", pinId: "ov-pin-mildura", labelId: "ov-label-mildura", targetIdx: 7, town: TARGETS[7][0] },
+      ];
+
+      const TOWN_BY_ID = new Map(OVERVIEW_PINS.map((p) => [p.id, p]));
+
+      // Floating card shelf geometry above Target 0 (y >= 0.275 clears every dot & Dubbo's label at y = 0.257)
+      const H_PORT = 720 / 600;
+      const H_LAND = 560 / 720;
+      const H_INFO = 580 / 760;
+
+      function makeShelf(specs, yBottom = 0.275, gap = 0.024) {
+        const maxH = Math.max(
+          ...specs.map(([, w, k]) => w * (k === "info" ? H_INFO : k === "land" ? H_LAND : H_PORT))
+        );
+        const totalW = specs.reduce((acc, [, w]) => acc + w, 0) + gap * (specs.length - 1);
+        let x = -totalW / 2;
+        return specs.map(([planeId, w, kind]) => {
+          const h = w * (kind === "info" ? H_INFO : kind === "land" ? H_LAND : H_PORT);
+          const item = { planeId, x: x + w / 2, y: yBottom + maxH / 2, w, h, kind };
+          x += w + gap;
+          return item;
+        });
+      }
+
+      const SHELF_LAYOUTS = {
+        home: makeShelf(
+          [
+            ["card-home-maple", 0.24, "port"],
+            ["card-home-info", 0.35, "info"],
+            ["card-home-molly", 0.24, "port"],
+          ],
+          0.275,
+          0.032
+        ),
+        echuca: makeShelf(
+          [
+            ["card-echuca-winery", 0.20, "port"],
+            ["card-echuca-arbuthnot", 0.20, "port"],
+            ["card-echuca-motel", 0.23, "land"],
+            ["card-echuca-info", 0.27, "info"],
+          ],
+          0.275,
+          0.024
+        ),
+        tumut: makeShelf(
+          [
+            ["card-tumut-river", 0.20, "port"],
+            ["card-tumut-caves", 0.20, "port"],
+            ["card-tumut-cabin", 0.20, "port"],
+            ["card-tumut-info", 0.29, "info"],
+          ],
+          0.275,
+          0.024
+        ),
+        canberra: makeShelf(
+          [
+            ["card-canberra-apartment", 0.20, "port"],
+            ["card-canberra-fireworks", 0.23, "land"],
+            ["card-canberra-parliment", 0.23, "land"],
+            ["card-canberra-info", 0.26, "info"],
+          ],
+          0.275,
+          0.022
+        ),
+        wollongong: makeShelf(
+          [
+            ["card-wollongong-bridge", 0.23, "land"],
+            ["card-wollongong-beach", 0.195, "port"],
+            ["card-wollongong-rockpool", 0.23, "land"],
+            ["card-wollongong-info", 0.26, "info"],
+          ],
+          0.275,
+          0.022
+        ),
+        newcastle: makeShelf(
+          [
+            ["card-newcastle-studio", 0.22, "land"],
+            ["card-newcastle-bogey", 0.22, "land"],
+            ["card-newcastle-beach", 0.22, "land"],
+            ["card-newcastle-info", 0.27, "info"],
+          ],
+          0.275,
+          0.022
+        ),
+        dubbo: makeShelf(
+          [
+            ["card-dubbo-garden", 0.24, "port"],
+            ["card-dubbo-telescope", 0.24, "port"],
+            ["card-dubbo-info", 0.35, "info"],
+          ],
+          0.275,
+          0.032
+        ),
+        mildura: makeShelf(
+          [
+            ["card-mildura-house", 0.22, "land"],
+            ["card-mildura-botanic", 0.22, "land"],
+            ["card-mildura-river", 0.22, "land"],
+            ["card-mildura-info", 0.27, "info"],
+          ],
+          0.275,
+          0.022
+        ),
+      };
+
+      // --- 3D Teardrop Map Pin Builder ---
       function buildTeardropPin(containerEl) {
         const shape = new THREE.Shape();
         shape.moveTo(0, 0);
@@ -896,7 +1001,7 @@
         containerEl.setObject3D("mesh", group);
       }
 
-      // --- Canvas Helpers for Crisp Zilla Slab Cards ---
+      // --- Canvas Helpers ---
       function roundRect(ctx, x, y, w, h, r) {
         ctx.beginPath();
         ctx.moveTo(x + r, y);
@@ -924,17 +1029,36 @@
         if (line) ctx.fillText(line, x, currY);
       }
 
-      function applyCanvasTexture(planeEl, canvas) {
-        const tex = new THREE.CanvasTexture(canvas);
-        tex.colorSpace = THREE.SRGBColorSpace;
-        tex.needsUpdate = true;
+      // Shared GPU textures reused across close-up planes AND Target 0's floating card shelf
+      const textureCache = new Map();
+      const shelfMeshes = new Map(); // planeId -> THREE.Mesh (for currently mounted shelf)
+
+      function attachTextureToPlane(planeEl, tex) {
         const mesh = planeEl.getObject3D("mesh");
         if (mesh) {
           mesh.material.map = tex;
           mesh.material.needsUpdate = true;
         } else {
-          planeEl.addEventListener("loaded", () => applyCanvasTexture(planeEl, canvas), { once: true });
+          planeEl.addEventListener("loaded", () => attachTextureToPlane(planeEl, tex), { once: true });
         }
+      }
+
+      function applyCanvasTexture(planeEl, canvas, cacheKey) {
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.needsUpdate = true;
+
+        if (cacheKey) {
+          textureCache.set(cacheKey, tex);
+          const mounted = shelfMeshes.get(cacheKey);
+          if (mounted) {
+            mounted.material.map = tex;
+            mounted.material.opacity = 1;
+            mounted.material.needsUpdate = true;
+          }
+        }
+
+        attachTextureToPlane(planeEl, tex);
       }
 
       function makePolaroidTexture(imgEl, label, landscape = false) {
@@ -943,7 +1067,6 @@
         canvas.height = landscape ? 560 : 720;
         const ctx = canvas.getContext("2d");
 
-        // Card background + border
         ctx.fillStyle = "#FAF9F6";
         roundRect(ctx, 16, 16, canvas.width - 32, canvas.height - 32, 22);
         ctx.fill();
@@ -951,7 +1074,6 @@
         ctx.strokeStyle = "rgba(34, 34, 34, 0.35)";
         ctx.stroke();
 
-        // Cover-crop photo frame
         const px = 46;
         const py = 46;
         const pw = canvas.width - 92;
@@ -977,7 +1099,6 @@
         }
         ctx.restore();
 
-        // Caption (supports \n for 2-line labels)
         ctx.fillStyle = "#222222";
         const lines = label.split("\n");
         ctx.font = '600 38px "Zilla Slab", Georgia, serif';
@@ -1001,7 +1122,6 @@
         canvas.height = 580;
         const ctx = canvas.getContext("2d");
 
-        // Card background + ink border
         ctx.fillStyle = "#FAF9F6";
         roundRect(ctx, 16, 16, 728, 548, 26);
         ctx.fill();
@@ -1009,7 +1129,6 @@
         ctx.strokeStyle = "#222222";
         ctx.stroke();
 
-        // Sage pill badge (auto-sized for longer town names like CANBERRA)
         ctx.font = '700 42px "Zilla Slab", Georgia, serif';
         const pillW = Math.max(260, ctx.measureText(town.badge).width + 76);
         ctx.fillStyle = "#8EA07E";
@@ -1020,17 +1139,14 @@
         ctx.textBaseline = "middle";
         ctx.fillText(town.badge, 56 + pillW / 2, 97);
 
-        // Subtitle
         ctx.fillStyle = "#222222";
         ctx.font = '600 26px "Zilla Slab", Georgia, serif';
         ctx.textAlign = "left";
         ctx.fillText(town.subtitle, 56, 182);
 
-        // Wrapped description
         ctx.font = '500 38px "Zilla Slab", Georgia, serif';
         wrapText(ctx, town.description, 56, 248, 648, 48);
 
-        // Details callout (only for targets where allowDetails is not false)
         if (town.allowDetails !== false) {
           ctx.font = '600 30px "Zilla Slab", Georgia, serif';
           ctx.fillStyle = "#4A5244";
@@ -1046,7 +1162,6 @@
         return canvas;
       }
 
-      // --- Overview Pill Label Texture ---
       function makeOverviewLabelTexture(text) {
         const canvas = document.createElement("canvas");
         canvas.width = 420;
@@ -1071,28 +1186,20 @@
         return canvas;
       }
 
-      // Build lookup list of overview pins linked to their town data & target index in TARGETS (1..7)
-      const OVERVIEW_PINS = [
-        { id: "home", containerId: "ov-home", pinId: "ov-pin-home", labelId: "ov-label-home", targetIdx: 1, town: TARGETS[1][0] },
-        { id: "echuca", containerId: "ov-echuca", pinId: "ov-pin-echuca", labelId: "ov-label-echuca", targetIdx: 2, town: TARGETS[2][0] },
-        { id: "tumut", containerId: "ov-tumut", pinId: "ov-pin-tumut", labelId: "ov-label-tumut", targetIdx: 3, town: TARGETS[3][0] },
-        { id: "canberra", containerId: "ov-canberra", pinId: "ov-pin-canberra", labelId: "ov-label-canberra", targetIdx: 3, town: TARGETS[3][1] },
-        { id: "wollongong", containerId: "ov-wollongong", pinId: "ov-pin-wollongong", labelId: "ov-label-wollongong", targetIdx: 4, town: TARGETS[4][0] },
-        { id: "newcastle", containerId: "ov-newcastle", pinId: "ov-pin-newcastle", labelId: "ov-label-newcastle", targetIdx: 5, town: TARGETS[5][0] },
-        { id: "dubbo", containerId: "ov-dubbo", pinId: "ov-pin-dubbo", labelId: "ov-label-dubbo", targetIdx: 6, town: TARGETS[6][0] },
-        { id: "mildura", containerId: "ov-mildura", pinId: "ov-pin-mildura", labelId: "ov-label-mildura", targetIdx: 7, town: TARGETS[7][0] },
-      ];
-
-      // --- UI, Target-0 Pink-Dot Referee & Smooth Visibility Switching ---
+      // --- Manual State, Shelf Rendering & Tap Hit-Testing ---
       const visibleTargets = new Set();
-      const HYSTERESIS = 0.90; // new dot must be at least 10% closer to center to flip
-      const LOST_GRACE_MS = 350; // brief hold only when ALL targets drop out
+      const LOST_GRACE_MS = 450; // brief hold only when ALL targets disappear
+      const OV_PIN_HIT_PX = 48;
+      const CU_PIN_HIT_PX = 64;
+      const LABEL_HIT_RX = 52;
+      const LABEL_HIT_RY = 28;
+      const MAX_TAP_MOVE_PX = 14;
 
-      let displayMode = null; // null | "overview" | "closeup"
-      let displayedCloseupIdx = null;
-      let activeOvId = null;
+      let selectedTownId = null; // null | "home" | "echuca" | "tumut" | "canberra" | "wollongong" | "newcastle" | "dubbo" | "mildura"
+      let mountedShelfTownId = null;
       let activeBarKey = null;
       let allLostSince = null;
+      let pointerDownInfo = null;
 
       const barWrap = document.getElementById("town-bar-wrap");
       const modal = document.getElementById("detail-modal");
@@ -1108,70 +1215,78 @@
         modal.classList.add("open");
       }
 
-      function updateBars(towns, barKey) {
-        if (barKey === activeBarKey) return;
-        activeBarKey = barKey;
+      function renderHintBar(text) {
+        if (activeBarKey === `__hint__:${text}`) return;
+        activeBarKey = `__hint__:${text}`;
+        barWrap.innerHTML = "";
 
-        if (!towns || towns.length === 0) {
+        const card = document.createElement("div");
+        card.className = "town-bar";
+        card.innerHTML = `<div class="bar-main"><span class="pill">MAP</span><span class="bar-dates">${text}</span></div>`;
+        barWrap.appendChild(card);
+
+        barWrap.classList.add("visible");
+        barWrap.setAttribute("aria-hidden", "false");
+      }
+
+      function updateTownBar(town) {
+        if (!town) {
+          if (activeBarKey === null) return;
+          activeBarKey = null;
           barWrap.classList.remove("visible");
           barWrap.setAttribute("aria-hidden", "true");
           return;
         }
 
+        const key = `town-${town.id}`;
+        if (key === activeBarKey) return;
+        activeBarKey = key;
+
         barWrap.innerHTML = "";
-        const isSplit = towns.length > 1;
+        const isDuplicateTitle =
+          !town.title || town.title.trim().toLowerCase() === town.badge.trim().toLowerCase();
+        const canOpenDetails = town.allowDetails !== false;
 
-        towns.forEach((town) => {
-          const isDuplicateTitle =
-            !town.title || town.title.trim().toLowerCase() === town.badge.trim().toLowerCase();
-          const canOpenDetails = town.allowDetails !== false;
+        const card = document.createElement("div");
+        card.className = "town-bar" + (canOpenDetails ? " clickable" : "");
+        if (canOpenDetails) {
+          card.setAttribute("role", "button");
+          card.setAttribute("aria-label", `View ${town.badge} details`);
+          card.addEventListener("click", () => openDetailsModal(town));
+        }
 
-          const card = document.createElement("div");
-          card.className = "town-bar" + (canOpenDetails ? " clickable" : "");
-          if (canOpenDetails) {
-            card.setAttribute("role", "button");
-            card.setAttribute("aria-label", `View ${town.badge} details`);
-            card.addEventListener("click", () => openDetailsModal(town));
-          }
+        const main = document.createElement("div");
+        main.className = "bar-main";
 
-          const main = document.createElement("div");
-          main.className = "bar-main";
+        const pill = document.createElement("span");
+        pill.className = "pill";
+        pill.textContent = town.badge;
+        main.appendChild(pill);
 
-          const pill = document.createElement("span");
-          pill.className = "pill";
-          pill.textContent = town.badge;
-          main.appendChild(pill);
+        if (!isDuplicateTitle) {
+          const title = document.createElement("span");
+          title.className = "bar-title";
+          title.textContent = town.title;
+          main.appendChild(title);
+        }
 
-          if (!isDuplicateTitle) {
-            const title = document.createElement("span");
-            title.className = "bar-title";
-            title.textContent = town.title;
-            main.appendChild(title);
-          }
+        const dates = document.createElement("span");
+        dates.className = "bar-dates";
+        dates.textContent = isDuplicateTitle ? town.dates : `•  ${town.dates}`;
+        main.appendChild(dates);
 
-          const dates = document.createElement("span");
-          dates.className = "bar-dates";
-          dates.textContent = isSplit
-            ? town.dates.replace(/^DATES:\s*/i, "")
-            : isDuplicateTitle
-              ? town.dates
-              : `•  ${town.dates}`;
-          main.appendChild(dates);
+        card.appendChild(main);
 
-          card.appendChild(main);
+        if (canOpenDetails) {
+          card.insertAdjacentHTML(
+            "beforeend",
+            `<svg class="bar-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M8 9l4-4 4 4M8 15l4 4 4-4" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>`
+          );
+        }
 
-          if (canOpenDetails) {
-            card.insertAdjacentHTML(
-              "beforeend",
-              `<svg class="bar-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M8 9l4-4 4 4M8 15l4 4 4-4" stroke-linecap="round" stroke-linejoin="round" />
-              </svg>`
-            );
-          }
-
-          barWrap.appendChild(card);
-        });
-
+        barWrap.appendChild(card);
         barWrap.classList.add("visible");
         barWrap.setAttribute("aria-hidden", "false");
       }
@@ -1184,34 +1299,95 @@
         if (ev.target === modal) modal.classList.remove("open");
       });
 
-      // Toggle child visibility directly on Three.js object3D so parent mindar-image-target
-      // keeps receiving live matrix updates without flashing or losing state.
-      function setTargetGroupVisible(idx, isVisible) {
-        if (idx === 0) {
-          const ovGroup = document.getElementById("ov-group");
-          if (ovGroup && ovGroup.object3D) ovGroup.object3D.visible = isVisible;
-          return;
+      function clearOverviewShelf() {
+        const clusterEl = document.getElementById("ov-card-cluster");
+        const linesEl = document.getElementById("ov-cluster-lines");
+        if (clusterEl && clusterEl.object3D) {
+          const oldGroup = clusterEl.getObject3D("shelf-cards");
+          if (oldGroup) {
+            oldGroup.traverse((obj) => {
+              if (obj.geometry) obj.geometry.dispose();
+              if (obj.material) obj.material.dispose();
+            });
+            clusterEl.removeObject3D("shelf-cards");
+          }
+          clusterEl.object3D.visible = false;
         }
-        const targetEl = document.getElementById(`target-${idx}`);
-        if (!targetEl) return;
-        Array.from(targetEl.children).forEach((child) => {
-          if (child.object3D) child.object3D.visible = isVisible;
-        });
+        if (linesEl) {
+          const oldLines = linesEl.getObject3D("mesh");
+          if (oldLines) {
+            oldLines.traverse((obj) => {
+              if (obj.geometry) obj.geometry.dispose();
+              if (obj.material) obj.material.dispose();
+            });
+            linesEl.removeObject3D("mesh");
+          }
+        }
+        shelfMeshes.clear();
+        mountedShelfTownId = null;
       }
 
-      function highlightOverviewPin(ovId) {
+      function mountOverviewShelf(townId) {
+        const clusterEl = document.getElementById("ov-card-cluster");
+        const linesEl = document.getElementById("ov-cluster-lines");
+        const ovItem = TOWN_BY_ID.get(townId);
+        const layout = SHELF_LAYOUTS[townId];
+        if (!clusterEl || !linesEl || !ovItem || !layout) return;
+
+        if (mountedShelfTownId === townId) {
+          clusterEl.object3D.visible = true;
+          return;
+        }
+
+        clearOverviewShelf();
+
+        const group = new THREE.Group();
+        let infoCard = null;
+
+        layout.forEach((c) => {
+          const tex = textureCache.get(c.planeId) || null;
+          const geom = new THREE.PlaneGeometry(c.w, c.h);
+          const mat = new THREE.MeshBasicMaterial({
+            map: tex,
+            transparent: true,
+            opacity: tex ? 1 : 0,
+            alphaTest: 0.01,
+            side: THREE.DoubleSide,
+          });
+          const mesh = new THREE.Mesh(geom, mat);
+          mesh.position.set(c.x, c.y, c.kind === "info" ? 0.05 : 0.045);
+          group.add(mesh);
+          shelfMeshes.set(c.planeId, mesh);
+          if (c.kind === "info") infoCard = c;
+        });
+
+        clusterEl.setObject3D("shelf-cards", group);
+        clusterEl.object3D.visible = true;
+
+        const containerEl = document.getElementById(ovItem.containerId);
+        if (containerEl && containerEl.object3D && infoCard) {
+          const p = containerEl.object3D.position;
+          buildDashedLines(
+            linesEl,
+            [p.x, p.y, 0.016],
+            [[infoCard.x, infoCard.y - infoCard.h / 2, 0.036]]
+          );
+        }
+
+        mountedShelfTownId = townId;
+      }
+
+      function highlightOverviewPin(townId) {
         const ringEl = document.getElementById("ov-active-ring");
         let activeContainer = null;
 
         OVERVIEW_PINS.forEach((item) => {
           const pinEl = document.getElementById(item.pinId);
           if (!pinEl || !pinEl.object3D) return;
-          const isSelected = item.id === ovId;
-          const s = isSelected ? 0.088 : 0.060;
+          const isSelected = item.id === townId;
+          const s = isSelected ? 0.092 : 0.064;
           pinEl.object3D.scale.set(s, s, s);
-          if (isSelected) {
-            activeContainer = document.getElementById(item.containerId);
-          }
+          if (isSelected) activeContainer = document.getElementById(item.containerId);
         });
 
         if (ringEl && ringEl.object3D) {
@@ -1225,214 +1401,248 @@
         }
       }
 
-      function showNothing() {
-        if (displayMode === null) return;
-        setTargetGroupVisible(0, false);
-        for (let i = 1; i <= 7; i++) setTargetGroupVisible(i, false);
-        displayMode = null;
-        displayedCloseupIdx = null;
-        activeOvId = null;
-        highlightOverviewPin(null);
-        updateBars(null, null);
+      // Toggle child entities of a close-up target (1..7): either pins only or full selected town
+      function setCloseupVisibility(idx, mode, townId) {
+        const towns = TARGETS[idx];
+        if (!towns) return;
+
+        towns.forEach((town) => {
+          const showFull = mode === "full" && town.id === townId;
+          const showPin = mode === "pin" || showFull;
+
+          const pinEl = document.getElementById(town.pinId);
+          if (pinEl && pinEl.object3D) pinEl.object3D.visible = showPin;
+
+          const linesEl = document.getElementById(town.linesId);
+          if (linesEl && linesEl.object3D) linesEl.object3D.visible = showFull;
+
+          const infoEl = document.getElementById(town.infoPlaneId);
+          if (infoEl && infoEl.object3D) infoEl.object3D.visible = showFull;
+
+          town.photos.forEach((p) => {
+            const planeEl = document.getElementById(p.planeId);
+            if (planeEl && planeEl.object3D) planeEl.object3D.visible = showFull;
+          });
+        });
       }
 
-      function showCloseup(idx) {
-        if (displayMode !== "closeup" || displayedCloseupIdx !== idx) {
-          setTargetGroupVisible(0, false);
-          for (let i = 1; i <= 7; i++) {
-            setTargetGroupVisible(i, i === idx);
+      function syncSceneState() {
+        const ovGroup = document.getElementById("ov-group");
+        const hasOverview = visibleTargets.has(0);
+
+        if (visibleTargets.size === 0) {
+          if (ovGroup && ovGroup.object3D) ovGroup.object3D.visible = false;
+          clearOverviewShelf();
+          highlightOverviewPin(null);
+          for (let i = 1; i <= 7; i++) setCloseupVisibility(i, "hide", null);
+          selectedTownId = null;
+          updateTownBar(null);
+          return;
+        }
+
+        // Priority 1: Whole map (target-0) is visible -> show all 8 dots + selected town's floating shelf
+        if (hasOverview) {
+          if (ovGroup && ovGroup.object3D) ovGroup.object3D.visible = true;
+          for (let i = 1; i <= 7; i++) setCloseupVisibility(i, "hide", null);
+
+          if (selectedTownId && TOWN_BY_ID.has(selectedTownId)) {
+            highlightOverviewPin(selectedTownId);
+            mountOverviewShelf(selectedTownId);
+            updateTownBar(TOWN_BY_ID.get(selectedTownId).town);
+          } else {
+            highlightOverviewPin(null);
+            clearOverviewShelf();
+            renderHintBar("Tap a pink dot on the map to view that stop");
           }
-          displayMode = "closeup";
-          displayedCloseupIdx = idx;
+          return;
         }
-        updateBars(TARGETS[idx], `cu-${idx}`);
-      }
 
-      function showOverview(ovItem) {
-        if (displayMode !== "overview") {
-          for (let i = 1; i <= 7; i++) setTargetGroupVisible(i, false);
-          setTargetGroupVisible(0, true);
-          displayMode = "overview";
-          displayedCloseupIdx = null;
+        // Priority 2: target-0 is out of view, but one or more close-up frames (1..7) are visible.
+        // Never auto-switch: keep selectedTownId locked until another dot is tapped or all frames vanish.
+        if (ovGroup && ovGroup.object3D) ovGroup.object3D.visible = false;
+        clearOverviewShelf();
+
+        if (selectedTownId && TOWN_BY_ID.has(selectedTownId)) {
+          const sel = TOWN_BY_ID.get(selectedTownId);
+          for (let i = 1; i <= 7; i++) {
+            if (!visibleTargets.has(i)) {
+              setCloseupVisibility(i, "hide", null);
+            } else if (i === sel.targetIdx) {
+              setCloseupVisibility(i, "full", sel.id);
+            } else {
+              setCloseupVisibility(i, "pin", null);
+            }
+          }
+          updateTownBar(sel.town);
+        } else {
+          for (let i = 1; i <= 7; i++) {
+            setCloseupVisibility(i, visibleTargets.has(i) ? "pin" : "hide", null);
+          }
+          renderHintBar("Tap a pink dot to view that stop");
         }
-        highlightOverviewPin(ovItem.id);
-        updateBars([ovItem.town], `ov-${ovItem.id}`);
       }
 
-      // Measures true circular screen-pixel distance from screen center to a 3D pin
-      function screenDistPx(pinEl, camera, halfW, halfH, worldPos, ndcPos) {
-        if (!pinEl || !pinEl.object3D) return Infinity;
-        pinEl.object3D.getWorldPosition(worldPos);
-        ndcPos.copy(worldPos).project(camera);
-        if (ndcPos.z < -1 || ndcPos.z > 1) return Infinity;
-        const dx = ndcPos.x * halfW;
-        const dy = ndcPos.y * halfH;
-        return Math.hypot(dx, dy);
+      // Project a 3D object (with optional local offset) to viewport client pixels
+      const _tmpVec = new THREE.Vector3();
+      function projectToClientPx(el, localOffset, camera, rect) {
+        if (!el || !el.object3D) return null;
+        if (localOffset) {
+          _tmpVec.set(localOffset[0], localOffset[1], localOffset[2]);
+          el.object3D.localToWorld(_tmpVec);
+        } else {
+          el.object3D.getWorldPosition(_tmpVec);
+        }
+        _tmpVec.project(camera);
+        if (_tmpVec.z < -1 || _tmpVec.z > 1) return null;
+        return {
+          x: rect.left + (_tmpVec.x * 0.5 + 0.5) * rect.width,
+          y: rect.top + (-_tmpVec.y * 0.5 + 0.5) * rect.height,
+        };
       }
 
-      // Closest-pink-dot tracker:
-      // 1) When Target 0 (whole-map.jpg) is tracked, it is the master referee across ALL 8 pink dots.
-      //    It never lets an off-center close-up target (like Tumut/Canberra) hijack Dubbo or Wollongong.
-      //    If the winning town's own close-up crop is also tracked, it switches to that full card layout;
-      //    otherwise it stays on Target 0's overview pins with that winning dot highlighted.
-      // 2) Only when Target 0 is NOT tracked (zoomed right in) does it pick among visible close-up
-      //    targets (1..7) by whichever pink dot is closest to screen center.
-      AFRAME.registerComponent("closest-town-tracker", {
+      function pickDotAtClientPos(clientX, clientY) {
+        const sceneEl = document.querySelector("a-scene");
+        if (!sceneEl || !sceneEl.camera || !sceneEl.renderer || visibleTargets.size === 0) return null;
+
+        const camera = sceneEl.camera;
+        const rect = sceneEl.renderer.domElement.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return null;
+
+        if (visibleTargets.has(0)) {
+          const t0 = document.getElementById("target-0");
+          if (t0 && t0.object3D) t0.object3D.updateMatrixWorld(true);
+
+          // 1) Check exact pin positions first (picks closest dot — cleanly separates Tumut vs Canberra)
+          let bestId = null;
+          let bestPinDist = OV_PIN_HIT_PX;
+
+          for (const item of OVERVIEW_PINS) {
+            const pinEl = document.getElementById(item.pinId);
+            const ptTip = projectToClientPx(pinEl, [0, 0, 0], camera, rect);
+            const ptCenter = projectToClientPx(pinEl, [0, 0.65, 0], camera, rect);
+            let d = Infinity;
+            if (ptTip) d = Math.min(d, Math.hypot(clientX - ptTip.x, clientY - ptTip.y));
+            if (ptCenter) d = Math.min(d, Math.hypot(clientX - ptCenter.x, clientY - ptCenter.y));
+            if (d < bestPinDist) {
+              bestPinDist = d;
+              bestId = item.id;
+            }
+          }
+          if (bestId) return bestId;
+
+          // 2) Fallback: check pill labels so tapping "TUMUT", "CANBERRA", etc. also works
+          let bestLabelScore = 1.0;
+          for (const item of OVERVIEW_PINS) {
+            const labelEl = document.getElementById(item.labelId);
+            const pt = projectToClientPx(labelEl, null, camera, rect);
+            if (!pt) continue;
+            const norm = Math.hypot((clientX - pt.x) / LABEL_HIT_RX, (clientY - pt.y) / LABEL_HIT_RY);
+            if (norm <= bestLabelScore) {
+              bestLabelScore = norm;
+              bestId = item.id;
+            }
+          }
+          return bestId;
+        }
+
+        // Fallback when only close-up frames (1..7) are visible
+        let bestId = null;
+        let bestDist = CU_PIN_HIT_PX;
+        for (const idx of visibleTargets) {
+          if (idx === 0) continue;
+          const targetEl = document.getElementById(`target-${idx}`);
+          if (targetEl && targetEl.object3D) targetEl.object3D.updateMatrixWorld(true);
+          const towns = TARGETS[idx];
+          if (!towns) continue;
+
+          for (const town of towns) {
+            const pinEl = document.getElementById(town.pinId);
+            const ptTip = projectToClientPx(pinEl, [0, 0, 0], camera, rect);
+            const ptCenter = projectToClientPx(pinEl, [0, 0.65, 0], camera, rect);
+            let d = Infinity;
+            if (ptTip) d = Math.min(d, Math.hypot(clientX - ptTip.x, clientY - ptTip.y));
+            if (ptCenter) d = Math.min(d, Math.hypot(clientX - ptCenter.x, clientY - ptCenter.y));
+            if (d < bestDist) {
+              bestDist = d;
+              bestId = town.id;
+            }
+          }
+        }
+        return bestId;
+      }
+
+      window.addEventListener("pointerdown", (ev) => {
+        if (modal.classList.contains("open") || ev.target.closest("#town-bar-wrap") || ev.target.closest("#detail-modal")) {
+          pointerDownInfo = null;
+          return;
+        }
+        pointerDownInfo = { x: ev.clientX, y: ev.clientY, id: ev.pointerId };
+      });
+
+      window.addEventListener("pointerup", (ev) => {
+        if (!pointerDownInfo || ev.pointerId !== pointerDownInfo.id) return;
+        const moved = Math.hypot(ev.clientX - pointerDownInfo.x, ev.clientY - pointerDownInfo.y);
+        pointerDownInfo = null;
+        if (moved > MAX_TAP_MOVE_PX) return;
+
+        const pickedId = pickDotAtClientPos(ev.clientX, ev.clientY);
+        if (pickedId) {
+          selectedTownId = pickedId;
+          syncSceneState();
+        }
+      });
+
+      // Only tracks whether any frame is still visible (resets selection after LOST_GRACE_MS with zero frames)
+      AFRAME.registerComponent("manual-dot-controller", {
         init() {
-          this.worldPos = new THREE.Vector3();
-          this.ndcPos = new THREE.Vector3();
           this.lastCheck = 0;
         },
         tick(time) {
           if (time - this.lastCheck < 60) return;
           this.lastCheck = time;
 
-          const camera = this.el.camera;
-          if (!camera) return;
-
           if (visibleTargets.size === 0) {
             if (allLostSince === null) allLostSince = time;
             if (time - allLostSince >= LOST_GRACE_MS) {
-              showNothing();
+              syncSceneState();
             }
             return;
           }
           allLostSince = null;
-
-          // Use actual rendered canvas dimensions so portrait/landscape cropping doesn't skew X vs Y
-          const canvas = this.el.renderer && this.el.renderer.domElement;
-          const rect = canvas ? canvas.getBoundingClientRect() : null;
-          const halfW = (rect && rect.width > 0 ? rect.width : window.innerWidth) * 0.5;
-          const halfH = (rect && rect.height > 0 ? rect.height : window.innerHeight) * 0.5;
-
-          // --- Priority 1: Target 0 (whole-map) is visible -> compare ALL 8 pink dots fairly ---
-          if (visibleTargets.has(0)) {
-            const t0 = document.getElementById("target-0");
-            if (t0 && t0.object3D) t0.object3D.updateMatrixWorld(true);
-
-            let bestItem = null;
-            let bestDist = Infinity;
-            let currentDist = Infinity;
-
-            for (const item of OVERVIEW_PINS) {
-              const d = screenDistPx(
-                document.getElementById(item.pinId),
-                camera,
-                halfW,
-                halfH,
-                this.worldPos,
-                this.ndcPos
-              );
-              if (item.id === activeOvId) currentDist = d;
-              if (d < bestDist) {
-                bestDist = d;
-                bestItem = item;
-              }
-            }
-
-            if (bestItem) {
-              // Switch to a different dot only if it beats the current one by HYSTERESIS
-              const keepCurrent =
-                activeOvId !== null &&
-                bestItem.id !== activeOvId &&
-                Number.isFinite(currentDist) &&
-                bestDist > currentDist * HYSTERESIS;
-
-              const chosen = keepCurrent
-                ? OVERVIEW_PINS.find((p) => p.id === activeOvId) || bestItem
-                : bestItem;
-
-              activeOvId = chosen.id;
-
-              // Only display the WINNING town's close-up layout — never a different town's crop
-              if (visibleTargets.has(chosen.targetIdx)) {
-                showCloseup(chosen.targetIdx);
-              } else {
-                showOverview(chosen);
-              }
-              return;
-            }
-          }
-
-          // --- Priority 2: Target 0 not visible -> compare visible close-up targets (1..7) ---
-          let bestIdx = null;
-          let bestTownId = null;
-          let bestDist = Infinity;
-          let currentDist = Infinity;
-
-          for (const idx of visibleTargets) {
-            if (idx === 0) continue;
-            const targetEl = document.getElementById(`target-${idx}`);
-            if (targetEl && targetEl.object3D) targetEl.object3D.updateMatrixWorld(true);
-
-            const towns = TARGETS[idx];
-            if (!towns) continue;
-
-            let targetMinDist = Infinity;
-            let targetBestBadge = null;
-            for (const town of towns) {
-              const d = screenDistPx(
-                document.getElementById(town.pinId),
-                camera,
-                halfW,
-                halfH,
-                this.worldPos,
-                this.ndcPos
-              );
-              if (d < targetMinDist) {
-                targetMinDist = d;
-                targetBestBadge = town.badge.toLowerCase();
-              }
-            }
-
-            if (displayMode === "closeup" && idx === displayedCloseupIdx) {
-              currentDist = targetMinDist;
-            }
-            if (targetMinDist < bestDist) {
-              bestDist = targetMinDist;
-              bestIdx = idx;
-              bestTownId = targetBestBadge;
-            }
-          }
-
-          if (bestIdx !== null) {
-            const keepCurrent =
-              displayMode === "closeup" &&
-              displayedCloseupIdx !== null &&
-              bestIdx !== displayedCloseupIdx &&
-              visibleTargets.has(displayedCloseupIdx) &&
-              Number.isFinite(currentDist) &&
-              bestDist > currentDist * HYSTERESIS;
-
-            const chosenIdx = keepCurrent ? displayedCloseupIdx : bestIdx;
-            if (!keepCurrent && bestTownId) activeOvId = bestTownId;
-            showCloseup(chosenIdx);
-          }
+          syncSceneState();
         },
       });
 
-      // Wait for Zilla Slab font + images before drawing card canvases
+      // --- Init ---
       document.addEventListener("DOMContentLoaded", async () => {
         await document.fonts.ready;
 
-        // Ensure all overlays start hidden so nothing flashes on initial lock
-        for (let i = 0; i <= 7; i++) setTargetGroupVisible(i, false);
+        // Start completely hidden until a target locks on
+        const ovGroup = document.getElementById("ov-group");
+        if (ovGroup && ovGroup.object3D) ovGroup.object3D.visible = false;
+        for (let i = 1; i <= 7; i++) setCloseupVisibility(i, "hide", null);
 
         // Build overview pins + compact labels (target 0)
         OVERVIEW_PINS.forEach((item) => {
           buildTeardropPin(document.getElementById(item.pinId));
-          applyCanvasTexture(document.getElementById(item.labelId), makeOverviewLabelTexture(item.town.badge));
+          applyCanvasTexture(
+            document.getElementById(item.labelId),
+            makeOverviewLabelTexture(item.town.badge),
+            null
+          );
         });
 
         const overviewEl = document.getElementById("target-0");
         overviewEl.addEventListener("targetFound", () => {
           visibleTargets.add(0);
+          allLostSince = null;
+          syncSceneState();
         });
         overviewEl.addEventListener("targetLost", () => {
           visibleTargets.delete(0);
         });
 
-        // Build close-up town targets (1..7)
+        // Build close-up targets (1..7) and populate shared textureCache
         Object.entries(TARGETS).forEach(([idxStr, towns]) => {
           const idx = Number(idxStr);
           towns.forEach((town) => {
@@ -1440,13 +1650,17 @@
             buildDashedLines(document.getElementById(town.linesId), town.pinPos, town.lineTargets);
 
             const infoEl = document.getElementById(town.infoPlaneId);
-            applyCanvasTexture(infoEl, makeInfoCardTexture(town));
+            applyCanvasTexture(infoEl, makeInfoCardTexture(town), town.infoPlaneId);
 
             town.photos.forEach((p) => {
               const imgEl = document.getElementById(p.imgId);
               const planeEl = document.getElementById(p.planeId);
               const render = () =>
-                applyCanvasTexture(planeEl, makePolaroidTexture(imgEl, p.label, Boolean(p.landscape)));
+                applyCanvasTexture(
+                  planeEl,
+                  makePolaroidTexture(imgEl, p.label, Boolean(p.landscape)),
+                  p.planeId
+                );
               if (imgEl.complete && imgEl.naturalWidth > 0) render();
               else imgEl.addEventListener("load", render, { once: true });
             });
@@ -1455,6 +1669,8 @@
           const targetEl = document.getElementById(`target-${idx}`);
           targetEl.addEventListener("targetFound", () => {
             visibleTargets.add(idx);
+            allLostSince = null;
+            syncSceneState();
           });
           targetEl.addEventListener("targetLost", () => {
             visibleTargets.delete(idx);
