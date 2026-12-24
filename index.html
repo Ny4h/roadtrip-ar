@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-    <title>Southeast Australia Road Trip — AR Map v10</title>
+    <title>Southeast Australia Road Trip — AR Map v12</title>
 
     <!-- Fonts matching reference style -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -36,6 +36,7 @@
         background: transparent;
       }
 
+      /* Force-hide A-Frame VR button on all devices */
       .a-enter-vr,
       .a-enter-vr-button,
       .a-enter-ar,
@@ -43,6 +44,7 @@
         display: none !important;
       }
 
+      /* Bottom bar container: supports single bar OR split 2-up bars (Tumut | Canberra) */
       #town-bar-wrap {
         position: fixed;
         left: 12px;
@@ -51,8 +53,7 @@
         z-index: 20;
         display: flex;
         align-items: stretch;
-        gap: 8px;
-        flex-wrap: nowrap;
+        gap: 10px;
         opacity: 0;
         transform: translateY(10px);
         pointer-events: none;
@@ -128,6 +129,7 @@
         opacity: 0.7;
       }
 
+      /* Stationary details callout styled like the bottom bar */
       #detail-modal {
         position: fixed;
         inset: 0;
@@ -204,11 +206,39 @@
         line-height: 1.45;
         white-space: pre-line;
       }
+    
+      /* Multi-town selector polish */
+      #town-bar-wrap {
+        flex-wrap: nowrap;
+        gap: 8px;
+      }
+      .town-bar.multi {
+        padding: 9px 12px;
+        min-width: 0;
+        flex: 1 1 0;
+        justify-content: center;
+      }
+      .town-bar.multi .bar-main {
+        justify-content: center;
+        gap: 6px;
+      }
+      .town-bar.multi .bar-dates {
+        display: none;
+      }
+      .town-bar.multi.active {
+        border: 2px solid #ec408d;
+        box-shadow: 0 6px 22px rgba(236, 64, 141, 0.25);
+      }
+      .town-bar.multi:not(.active) {
+        opacity: 0.78;
+      }
     </style>
   </head>
   <body>
+    <!-- Bottom Bar Wrapper (1 bar for single-town, clickable switcher bars for multi-town targets) -->
     <div id="town-bar-wrap" aria-hidden="true"></div>
 
+    <!-- Stationary Activities / Details Callout -->
     <div id="detail-modal">
       <div class="modal-card">
         <div class="modal-header">
@@ -231,25 +261,32 @@
       device-orientation-permission-ui="enabled: false"
     >
       <a-assets>
+        <!-- Home (target 0) -->
         <img id="home-maple" src="./assets/home/home-maple.jpg" crossorigin="anonymous" />
         <img id="home-molly" src="./assets/home/home-molly.jpg" crossorigin="anonymous" />
+        <!-- Echuca (target 1) -->
         <img id="echuca-winery" src="./assets/echuca/echuca-winery.jpg" crossorigin="anonymous" />
         <img id="echuca-arbuthnot" src="./assets/echuca/echuca-boat.jpg" crossorigin="anonymous" />
         <img id="echuca-motel" src="./assets/echuca/echuca-motel.jpg" crossorigin="anonymous" />
+        <!-- Tumut & Canberra (target 2) -->
         <img id="tumut-river" src="./assets/tumutcanberra/tumut-river.jpg" crossorigin="anonymous" />
         <img id="tumut-caves" src="./assets/tumutcanberra/tumut-caves.jpg" crossorigin="anonymous" />
         <img id="tumut-cabin" src="./assets/tumutcanberra/tumut-cabin.jpg" crossorigin="anonymous" />
         <img id="canberra-apartment" src="./assets/tumutcanberra/canberra-apartment.jpg" crossorigin="anonymous" />
         <img id="canberra-fireworks" src="./assets/tumutcanberra/canberra-fireworks.jpg" crossorigin="anonymous" />
         <img id="canberra-parliment" src="./assets/tumutcanberra/canberra-parliment.jpg" crossorigin="anonymous" />
+        <!-- Wollongong (target 3) -->
         <img id="wollongong-bridge" src="./assets/wollongong/wollongong-bridge.jpg" crossorigin="anonymous" />
         <img id="wollongong-beach" src="./assets/wollongong/wollongong-beach.jpg" crossorigin="anonymous" />
         <img id="wollongong-rockpool" src="./assets/wollongong/wollongong-rockpool.jpg" crossorigin="anonymous" />
+        <!-- Newcastle (target 4) -->
         <img id="newcastle-studio" src="./assets/newcastle/newcastle-studio.jpg" crossorigin="anonymous" />
         <img id="newcastle-bogey" src="./assets/newcastle/newcastle-bogey.jpg" crossorigin="anonymous" />
         <img id="newcastle-beach" src="./assets/newcastle/newcastle-beach.jpg" crossorigin="anonymous" />
+        <!-- Dubbo (target 5) -->
         <img id="dubbo-garden" src="./assets/dubbo/dubbo-garden.jpg" crossorigin="anonymous" />
         <img id="dubbo-telescope" src="./assets/dubbo/dubbo-telescope.jpg" crossorigin="anonymous" />
+        <!-- Mildura (target 6) -->
         <img id="mildura-house" src="./assets/mildura/mildura-house.jpg" crossorigin="anonymous" />
         <img id="mildura-botanic" src="./assets/mildura/mildura-botanic.jpg" crossorigin="anonymous" />
         <img id="mildura-river" src="./assets/mildura/mildura-river.jpg" crossorigin="anonymous" />
@@ -257,7 +294,9 @@
 
       <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
 
-      <!-- Target 0: Home -->
+      <!-- ================================================================ -->
+      <!-- Target 0: Home                                                   -->
+      <!-- ================================================================ -->
       <a-entity id="target-0" mindar-image-target="targetIndex: 0">
         <a-entity id="home-pin" position="-0.009 0.000 0.02" rotation="0 0 0" scale="1 1 1"></a-entity>
         <a-entity id="group-home">
@@ -268,7 +307,9 @@
         </a-entity>
       </a-entity>
 
-      <!-- Target 1: Echuca -->
+      <!-- ================================================================ -->
+      <!-- Target 1: Echuca                                                 -->
+      <!-- ================================================================ -->
       <a-entity id="target-1" mindar-image-target="targetIndex: 1">
         <a-entity id="echuca-pin" position="-0.014 0.024 0.02" rotation="0 0 0" scale="1 1 1"></a-entity>
         <a-entity id="group-echuca">
@@ -280,11 +321,14 @@
         </a-entity>
       </a-entity>
 
-      <!-- Target 2: Tumut & Canberra -->
+      <!-- ================================================================ -->
+      <!-- Target 2: Tumut & Canberra (manual selection, independent space) -->
+      <!-- ================================================================ -->
       <a-entity id="target-2" mindar-image-target="targetIndex: 2">
         <a-entity id="tumut-pin" position="-0.003 0.122 0.02" rotation="0 0 0" scale="1 1 1"></a-entity>
         <a-entity id="canberra-pin" position="0.234 0.159 0.02" rotation="0 0 0" scale="1 1 1"></a-entity>
 
+        <!-- TUMUT GROUP (uses full canvas breathing room when selected) -->
         <a-entity id="group-tumut">
           <a-entity id="tumut-lines"></a-entity>
           <a-plane id="card-tumut-river" position="-0.34 0.34 0.03" width="0.38" height="0.45" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
@@ -293,6 +337,7 @@
           <a-plane id="card-tumut-cabin" position="0.24 -0.24 0.03" width="0.38" height="0.45" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
         </a-entity>
 
+        <!-- CANBERRA GROUP (uses full canvas breathing room when selected) -->
         <a-entity id="group-canberra">
           <a-entity id="canberra-lines"></a-entity>
           <a-plane id="card-canberra-apartment" position="-0.30 0.35 0.03" width="0.38" height="0.45" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
@@ -302,12 +347,15 @@
         </a-entity>
       </a-entity>
 
-      <!-- Target 3: Wollongong / Newcastle / Dubbo -->
+      <!-- ================================================================ -->
+      <!-- Target 3: Wollongong / Newcastle / Dubbo (manual selection)      -->
+      <!-- ================================================================ -->
       <a-entity id="target-3" mindar-image-target="targetIndex: 3">
         <a-entity id="wollongong-pin" position="0.266 -0.441 0.02" rotation="0 0 0" scale="1 1 1"></a-entity>
         <a-entity id="newcastle-pin" position="0.401 -0.054 0.02" rotation="0 0 0" scale="1 1 1"></a-entity>
         <a-entity id="dubbo-pin" position="-0.180 0.085 0.02" rotation="0 0 0" scale="1 1 1"></a-entity>
 
+        <!-- WOLLONGONG GROUP (independent full-frame layout) -->
         <a-entity id="group-wollongong">
           <a-entity id="wollongong-lines"></a-entity>
           <a-plane id="card-wollongong-bridge" position="-0.24 0.30 0.03" width="0.36" height="0.28" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
@@ -316,6 +364,7 @@
           <a-plane id="card-wollongong-rockpool" position="0.20 -0.46 0.03" width="0.34" height="0.26" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
         </a-entity>
 
+        <!-- NEWCASTLE GROUP (independent full-frame layout) -->
         <a-entity id="group-newcastle">
           <a-entity id="newcastle-lines"></a-entity>
           <a-plane id="card-newcastle-studio" position="-0.26 0.32 0.03" width="0.40" height="0.31" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
@@ -324,6 +373,7 @@
           <a-plane id="card-newcastle-beach" position="0.28 -0.16 0.03" width="0.38" height="0.30" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
         </a-entity>
 
+        <!-- DUBBO GROUP (independent full-frame layout) -->
         <a-entity id="group-dubbo">
           <a-entity id="dubbo-lines"></a-entity>
           <a-plane id="card-dubbo-garden" position="-0.26 0.28 0.03" width="0.34" height="0.41" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
@@ -332,7 +382,9 @@
         </a-entity>
       </a-entity>
 
-      <!-- Target 4: Mildura -->
+      <!-- ================================================================ -->
+      <!-- Target 4: Mildura                                                -->
+      <!-- ================================================================ -->
       <a-entity id="target-4" mindar-image-target="targetIndex: 4">
         <a-entity id="mildura-pin" position="0.024 0.004 0.02" rotation="0 0 0" scale="1 1 1"></a-entity>
         <a-entity id="group-mildura">
@@ -346,6 +398,11 @@
     </a-scene>
 
     <script>
+      // Target mapping (matches new targets.mind 0..4):
+      // 0: Home | 1: Echuca | 2: Tumut / Canberra | 3: Wollongong / Newcastle / Dubbo | 4: Mildura
+      // Multi-town targets show pulsing pink dots for every town on the image,
+      // and the bottom bar lets you tap to switch which town's cards are expanded.
+      // Tapping the already-active town's pill opens its Activities & Details modal.
       const TARGETS = {
         0: [
           {
@@ -556,10 +613,13 @@
       };
 
       // --- Flashing Halo Marker Builder (no solid pink dot, keeps flashing effect) ---
+      // Every tracked city shows a flashing pink ring halo to indicate it can be tapped.
+      // When selected, it switches to a crisp white selection ring.
       function buildPulsingDot(containerEl) {
         if (!containerEl) return;
         containerEl.innerHTML = "";
 
+        // White selection ring (visible when selected)
         const activeRing = document.createElement("a-ring");
         activeRing.classList.add("dot-active-ring");
         activeRing.setAttribute("radius-inner", "0.022");
@@ -572,6 +632,7 @@
         activeRing.setAttribute("visible", "false");
         containerEl.appendChild(activeRing);
 
+        // Flashing/pulsing pink ring halo (visible while tracked & unselected)
         const pulse = document.createElement("a-ring");
         pulse.classList.add("dot-pulse");
         pulse.setAttribute("radius-inner", "0.018");
@@ -622,6 +683,7 @@
         containerEl.setObject3D("mesh", group);
       }
 
+      // --- Canvas Helpers for Crisp Zilla Slab Cards ---
       function roundRect(ctx, x, y, w, h, r) {
         ctx.beginPath();
         ctx.moveTo(x + r, y);
@@ -668,6 +730,7 @@
         canvas.height = landscape ? 620 : 790;
         const ctx = canvas.getContext("2d");
 
+        // Card background + border
         ctx.fillStyle = "#FAF9F6";
         roundRect(ctx, 14, 14, canvas.width - 28, canvas.height - 28, 22);
         ctx.fill();
@@ -675,6 +738,7 @@
         ctx.strokeStyle = "rgba(34, 34, 34, 0.35)";
         ctx.stroke();
 
+        // Cover-crop photo frame (slightly taller/wider since caption fits cleanly)
         const px = 38;
         const py = 38;
         const pw = canvas.width - 76;
@@ -702,6 +766,7 @@
         }
         ctx.restore();
 
+        // Doubled caption text size (was 38px -> 72px, auto-shrunk only if wider than frame)
         ctx.fillStyle = "#222222";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
@@ -731,6 +796,7 @@
         canvas.height = 680;
         const ctx = canvas.getContext("2d");
 
+        // Card background + ink border
         ctx.fillStyle = "#FAF9F6";
         roundRect(ctx, 16, 16, canvas.width - 32, canvas.height - 32, 28);
         ctx.fill();
@@ -738,6 +804,7 @@
         ctx.strokeStyle = "#222222";
         ctx.stroke();
 
+        // Doubled sage pill badge text (was 42px -> 74px)
         ctx.font = '700 58px "Zilla Slab", Georgia, serif';
         const pillW = Math.min(canvas.width - 104, Math.max(360, ctx.measureText(town.badge).width + 96));
         const pillH = 94;
@@ -749,11 +816,13 @@
         ctx.textBaseline = "middle";
         ctx.fillText(town.badge, 52 + pillW / 2, 50 + pillH / 2 + 2);
 
+        // Doubled subtitle text (was 26px -> 48px)
         ctx.fillStyle = "#222222";
         ctx.font = '600 36px "Zilla Slab", Georgia, serif';
         ctx.textAlign = "left";
         ctx.fillText(town.subtitle, 54, 198);
 
+        // Doubled description text (was 38px -> 68px, auto-fit if very long so nothing clips)
         let descSize = 53;
         ctx.font = `500 ${descSize}px "Zilla Slab", Georgia, serif`;
         const maxW = canvas.width - 108;
@@ -780,11 +849,38 @@
         ctx.font = `500 ${descSize}px "Zilla Slab", Georgia, serif`;
         wrapText(ctx, town.description, 54, 266, maxW, descSize * 1.18);
 
+        // ("DETAILS →" text removed as requested)
         return canvas;
       }
 
+      // --- Overview Pill Label Texture ---
+      function makeOverviewLabelTexture(text) {
+        const canvas = document.createElement("canvas");
+        canvas.width = 420;
+        canvas.height = 110;
+        const ctx = canvas.getContext("2d");
+
+        ctx.font = '700 48px "Zilla Slab", Georgia, serif';
+        const pillW = Math.min(390, Math.max(200, ctx.measureText(text).width + 64));
+        const x = (canvas.width - pillW) / 2;
+
+        ctx.fillStyle = "#8EA07E";
+        roundRect(ctx, x, 14, pillW, 82, 41);
+        ctx.fill();
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = "#222222";
+        ctx.stroke();
+
+        ctx.fillStyle = "#FFFFFF";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(text, canvas.width / 2, 57);
+        return canvas;
+      }
+
+      // --- UI & Manual City Selection (Tap Pulsing Pink Dots) ---
       const LOST_GRACE_MS = 350;
-      const TAP_RADIUS_PX = 56;
+      const TAP_RADIUS_PX = 56; // generous touch radius for mobile tapping
       const visibleTargets = new Set();
       let selectedTargetIdx = null;
       let selectedTownIdx = null;
@@ -907,6 +1003,7 @@
         const towns = TARGETS[targetIdx];
         if (!towns || !towns[townIdx]) return;
 
+        // Tapping the already-selected dot closes its cards & bottom bar
         if (selectedTargetIdx === targetIdx && selectedTownIdx === townIdx) {
           clearSelection();
           return;
@@ -921,7 +1018,9 @@
         renderSingleBottomBar(towns[townIdx]);
       }
 
+      // Reliable screen-space tap detector for visible pulsing pink dots
       function handleScreenTap(ev) {
+        // Ignore taps inside the bottom bar or open details modal
         if (modal.classList.contains("open")) return;
         if (ev.target.closest("#town-bar-wrap") || ev.target.closest("#detail-modal")) return;
         if (visibleTargets.size === 0) return;
@@ -950,6 +1049,7 @@
             pinEl.object3D.getWorldPosition(worldPos);
             worldPos.project(camera);
 
+            // Ignore dots behind the camera
             if (worldPos.z < -1 || worldPos.z > 1) return;
 
             const screenX = (worldPos.x * 0.5 + 0.5) * w;
@@ -965,49 +1065,17 @@
 
         if (bestMatch) {
           selectCity(bestMatch.tIdx, bestMatch.townIdx);
-        } else {
-          if (selectedTargetIdx !== null) {
-            clearSelection();
-          }
-          refreshTracking();
+        } else if (selectedTargetIdx !== null) {
+          clearSelection();
         }
       }
 
-      let isRefreshingTracking = false;
-      function refreshTracking() {
-        if (isRefreshingTracking) return;
-        const sceneEl = document.querySelector("a-scene");
-        const arSystem = sceneEl && sceneEl.systems && sceneEl.systems["mindar-image-system"];
-        if (!arSystem || !arSystem.controller) return;
-
-        isRefreshingTracking = true;
-        visibleTargets.clear();
-        clearTimeout(lostTimer);
-        lostTimer = null;
-
-        try {
-          if (typeof arSystem.stop === "function" && typeof arSystem.start === "function") {
-            arSystem.stop();
-            setTimeout(() => {
-              arSystem.start();
-              setTimeout(() => { isRefreshingTracking = false; }, 400);
-            }, 80);
-          } else if (typeof arSystem.controller.reset === "function") {
-            arSystem.controller.reset();
-            isRefreshingTracking = false;
-          } else {
-            isRefreshingTracking = false;
-          }
-        } catch (err) {
-          console.warn("Tracking refresh failed:", err);
-          isRefreshingTracking = false;
-        }
-      }
-
+      // --- Initialise Targets & Assets ---
       document.addEventListener("DOMContentLoaded", async () => {
         await document.fonts.ready;
         clearSelection();
 
+        // Listen for taps on the viewport (works reliably across iOS/Android with MindAR)
         document.addEventListener("pointerup", handleScreenTap);
 
         Object.entries(TARGETS).forEach(([idxStr, towns]) => {
@@ -1035,6 +1103,8 @@
             lostTimer = null;
             visibleTargets.add(idx);
 
+            // If we locked onto a different target than the currently selected one, reset
+            // so cards & bottom bar only show after the user manually taps a pulsing pink dot.
             if (selectedTargetIdx !== null && selectedTargetIdx !== idx) {
               clearSelection();
             } else {
