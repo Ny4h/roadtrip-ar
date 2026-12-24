@@ -694,24 +694,75 @@
         ctx.closePath();
       }
 
-      function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
-        const words = text.split(" ");
+      function splitLines(ctx, text, maxWidth) {
+        const out = [];
         let line = "";
-        let currY = y;
-        for (let i = 0; i < words.length; i++) {
-          const testLine = line ? `${line} ${words[i]}` : words[i];
-          if (ctx.measureText(testLine).width > maxWidth && line) {
-            ctx.fillText(line, x, currY);
-            line = words[i];
-            currY += lineHeight;
+        text.split(" ").forEach((word) => {
+          const test = line ? `${line} ${word}` : word;
+          if (ctx.measureText(test).width > maxWidth && line) {
+            out.push(line);
+            line = word;
           } else {
-            line = testLine;
+            line = test;
           }
+        });
+        if (line) out.push(line);
+        return out;
+      }
+
+      // Keep each card's width, match its height to the canvas, then push
+      // overlapping cards apart and re-draw the leader lines to suit.
+      function layoutTown(town) {
+        const ids = [town.infoPlaneId, ...town.photos.map((p) => p.planeId)];
+        const cards = ids.map((id) => {
+          const el = document.getElementById(id);
+          const w = Number(el.getAttribute("width"));
+          const c = el.cardCanvas;
+          const h = c ? (w * c.height) / c.width : Number(el.getAttribute("height"));
+          const p = el.getAttribute("position");
+          return { el, w, h, x: p.x, y: p.y, z: p.z };
+        });
+        const [px, py] = town.pinPos;
+        // Every town dot on the same map image stays uncovered
+        const pins = Object.values(TARGETS)
+          .find((towns) => towns.includes(town))
+          .map((t) => ({ x: t.pinPos[0], y: t.pinPos[1], w: 0.09, h: 0.09, fixed: true }));
+        const all = [...cards, ...pins];
+        const gap = 0.012;
+        for (let pass = 0; pass < 200; pass++) {
+          let moved = false;
+          for (let i = 0; i < all.length; i++) {
+            for (let j = i + 1; j < all.length; j++) {
+              const a = all[i];
+              const b = all[j];
+              const ox = (a.w + b.w) / 2 + gap - Math.abs(a.x - b.x);
+              const oy = (a.h + b.h) / 2 + gap - Math.abs(a.y - b.y);
+              if (ox <= 0.001 || oy <= 0.001) continue;
+              moved = true;
+              const axis = ox < oy ? "x" : "y";
+              const push = (Math.min(ox, oy) + 0.001) * (a[axis] >= b[axis] ? 1 : -1);
+              const share = b.fixed ? 1 : 0.5;
+              a[axis] += push * share;
+              if (!b.fixed) b[axis] -= push * share;
+            }
+          }
+          if (!moved) break;
         }
-        if (line) ctx.fillText(line, x, currY);
+        cards.forEach((c) => {
+          c.el.setAttribute("height", c.h);
+          c.el.setAttribute("position", `${c.x} ${c.y} ${c.z}`);
+        });
+        const ends = cards.map((c) => {
+          const dx = c.x - px;
+          const dy = c.y - py;
+          const t = 1 - Math.min(c.w / 2 / Math.abs(dx || 1e-6), c.h / 2 / Math.abs(dy || 1e-6), 1) + 0.02;
+          return [px + dx * t, py + dy * t, 0.015];
+        });
+        buildDashedLines(document.getElementById(town.linesId), town.pinPos, ends);
       }
 
       function applyCanvasTexture(planeEl, canvas) {
+        planeEl.cardCanvas = canvas;
         const tex = new THREE.CanvasTexture(canvas);
         tex.colorSpace = THREE.SRGBColorSpace;
         tex.needsUpdate = true;
@@ -727,8 +778,17 @@
       function makePolaroidTexture(imgEl, label, landscape = false) {
         const canvas = document.createElement("canvas");
         canvas.width = landscape ? 780 : 660;
-        canvas.height = landscape ? 620 : 790;
         const ctx = canvas.getContext("2d");
+        const fontSize = 110;
+        const lineH = fontSize * 1.1;
+        ctx.font = `600 ${fontSize}px "Zilla Slab", Georgia, serif`;
+        const lines = label.split("\n").flatMap((part) => splitLines(ctx, part, canvas.width - 76));
+        const px = 38;
+        const py = 38;
+        const pw = canvas.width - 76;
+        const ph = landscape ? 434 : 604;
+        const captionAreaH = lines.length * lineH + 60;
+        canvas.height = py + ph + captionAreaH + 14;
 
         // Card background + border
         ctx.fillStyle = "#FAF9F6";
@@ -738,14 +798,7 @@
         ctx.strokeStyle = "rgba(34, 34, 34, 0.35)";
         ctx.stroke();
 
-        // Cover-crop photo frame (slightly taller/wider since caption fits cleanly)
-        const px = 38;
-        const py = 38;
-        const pw = canvas.width - 76;
-        const lines = label.split("\n");
-        const captionAreaH = lines.length > 1 ? 190 : 130;
-        const ph = canvas.height - py - captionAreaH - 18;
-
+        // Cover-crop photo frame
         ctx.save();
         roundRect(ctx, px, py, pw, ph, 10);
         ctx.clip();
@@ -766,26 +819,12 @@
         }
         ctx.restore();
 
-        // Doubled caption text size (was 38px -> 72px, auto-shrunk only if wider than frame)
         ctx.fillStyle = "#222222";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        let fontSize = 55;
         ctx.font = `600 ${fontSize}px "Zilla Slab", Georgia, serif`;
-        const maxLabelW = canvas.width - 76;
-        while (fontSize > 38 && lines.some((ln) => ctx.measureText(ln).width > maxLabelW)) {
-          fontSize -= 4;
-          ctx.font = `600 ${fontSize}px "Zilla Slab", Georgia, serif`;
-        }
-
-        const baseY = py + ph + (canvas.height - 14 - (py + ph)) / 2;
-        if (lines.length === 1) {
-          ctx.fillText(lines[0], canvas.width / 2, baseY);
-        } else {
-          const lineH = fontSize * 1.12;
-          const startY = baseY - ((lines.length - 1) * lineH) / 2;
-          lines.forEach((ln, idx) => ctx.fillText(ln, canvas.width / 2, startY + idx * lineH));
-        }
+        const startY = py + ph + 30 + lineH / 2;
+        lines.forEach((ln, i) => ctx.fillText(ln, canvas.width / 2, startY + i * lineH, canvas.width - 76));
 
         return canvas;
       }
@@ -793,10 +832,18 @@
       function makeInfoCardTexture(town) {
         const canvas = document.createElement("canvas");
         canvas.width = 920;
-        canvas.height = 680;
         const ctx = canvas.getContext("2d");
+        const font = (weight, size) => `${weight} ${size}px "Zilla Slab", Georgia, serif`;
+        const maxW = canvas.width - 108;
 
-        // Card background + ink border
+        ctx.font = font(600, 72);
+        const sub = splitLines(ctx, town.subtitle, maxW);
+        ctx.font = font(500, 106);
+        const desc = splitLines(ctx, town.description, maxW);
+        const subTop = 260;
+        const descTop = subTop + sub.length * 82 + 30;
+        canvas.height = descTop + desc.length * 122 + 50;
+
         ctx.fillStyle = "#FAF9F6";
         roundRect(ctx, 16, 16, canvas.width - 32, canvas.height - 32, 28);
         ctx.fill();
@@ -804,52 +851,23 @@
         ctx.strokeStyle = "#222222";
         ctx.stroke();
 
-        // Doubled sage pill badge text (was 42px -> 74px)
-        ctx.font = '700 58px "Zilla Slab", Georgia, serif';
-        const pillW = Math.min(canvas.width - 104, Math.max(360, ctx.measureText(town.badge).width + 96));
-        const pillH = 94;
+        // Badge pill
+        ctx.font = font(700, 116);
+        const pillW = Math.min(maxW, ctx.measureText(town.badge).width + 96);
         ctx.fillStyle = "#8EA07E";
-        roundRect(ctx, 52, 50, pillW, pillH, pillH / 2);
+        roundRect(ctx, 52, 50, pillW, 160, 80);
         ctx.fill();
         ctx.fillStyle = "#FFFFFF";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillText(town.badge, 52 + pillW / 2, 50 + pillH / 2 + 2);
+        ctx.fillText(town.badge, 52 + pillW / 2, 134, pillW - 50);
 
-        // Doubled subtitle text (was 26px -> 48px)
         ctx.fillStyle = "#222222";
-        ctx.font = '600 36px "Zilla Slab", Georgia, serif';
         ctx.textAlign = "left";
-        ctx.fillText(town.subtitle, 54, 198);
-
-        // Doubled description text (was 38px -> 68px, auto-fit if very long so nothing clips)
-        let descSize = 53;
-        ctx.font = `500 ${descSize}px "Zilla Slab", Georgia, serif`;
-        const maxW = canvas.width - 108;
-        const maxDescBottom = canvas.height - 56;
-        const countLines = (text, sz) => {
-          ctx.font = `500 ${sz}px "Zilla Slab", Georgia, serif`;
-          const words = text.split(" ");
-          let line = "";
-          let lines = 1;
-          for (let i = 0; i < words.length; i++) {
-            const testLine = line ? `${line} ${words[i]}` : words[i];
-            if (ctx.measureText(testLine).width > maxW && line) {
-              lines++;
-              line = words[i];
-            } else {
-              line = testLine;
-            }
-          }
-          return lines;
-        };
-        while (descSize > 40 && 280 + countLines(town.description, descSize) * (descSize * 1.18) > maxDescBottom) {
-          descSize -= 4;
-        }
-        ctx.font = `500 ${descSize}px "Zilla Slab", Georgia, serif`;
-        wrapText(ctx, town.description, 54, 266, maxW, descSize * 1.18);
-
-        // ("DETAILS →" text removed as requested)
+        ctx.font = font(600, 72);
+        sub.forEach((ln, i) => ctx.fillText(ln, 54, subTop + i * 82));
+        ctx.font = font(500, 106);
+        desc.forEach((ln, i) => ctx.fillText(ln, 54, descTop + 50 + i * 122));
         return canvas;
       }
 
@@ -1072,7 +1090,8 @@
 
       // --- Initialise Targets & Assets ---
       document.addEventListener("DOMContentLoaded", async () => {
-        await document.fonts.ready;
+        // Load the card font before drawing text on the canvases
+        await Promise.all([600, 700].map((wt) => document.fonts.load(`${wt} 100px "Zilla Slab"`))).catch(() => {});
         clearSelection();
 
         // Listen for taps on the viewport (works reliably across iOS/Android with MindAR)
@@ -1082,7 +1101,6 @@
           const idx = Number(idxStr);
           towns.forEach((town) => {
             buildPulsingDot(document.getElementById(town.pinId));
-            buildDashedLines(document.getElementById(town.linesId), town.pinPos, town.lineTargets);
 
             const infoEl = document.getElementById(town.infoPlaneId);
             applyCanvasTexture(infoEl, makeInfoCardTexture(town));
@@ -1092,9 +1110,14 @@
               const planeEl = document.getElementById(p.planeId);
               const render = () =>
                 applyCanvasTexture(planeEl, makePolaroidTexture(imgEl, p.label, Boolean(p.landscape)));
-              if (imgEl.complete && imgEl.naturalWidth > 0) render();
-              else imgEl.addEventListener("load", render, { once: true });
+              // Draw straight away so the card is sized, then again once the photo loads
+              render();
+              if (!(imgEl.complete && imgEl.naturalWidth > 0)) imgEl.addEventListener("load", render, { once: true });
             });
+
+            const scene = document.querySelector("a-scene");
+            if (scene.hasLoaded) layoutTown(town);
+            else scene.addEventListener("loaded", () => layoutTown(town), { once: true });
           });
 
           const targetEl = document.getElementById(`target-${idx}`);
