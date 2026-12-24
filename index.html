@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-    <title>Southeast Australia Road Trip — AR Map v6</title>
+    <title>Southeast Australia Road Trip — AR Map v7</title>
 
     <!-- Fonts matching reference style -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -254,7 +254,7 @@
     </div>
 
     <a-scene
-      mindar-image="imageTargetSrc: ./targets.mind; maxTrack: 1; filterMinCF: 0.0001; filterBeta: 0.005; warmupTolerance: 2; missTolerance: 10; uiScanning: yes;"
+      mindar-image="imageTargetSrc: ./targets.mind; maxTrack: 2; filterMinCF: 0.0001; filterBeta: 0.005; warmupTolerance: 2; missTolerance: 10; uiScanning: yes;"
       color-space="sRGB"
       renderer="colorManagement: true, physicallyCorrectLights: true"
       vr-mode-ui="enabled: false"
@@ -301,9 +301,9 @@
         <a-entity id="home-pin" position="-0.009 0.000 0.02" rotation="0 0 0" scale="1 1 1"></a-entity>
         <a-entity id="group-home">
           <a-entity id="home-lines"></a-entity>
-          <a-plane id="card-home-maple" position="-0.40 0.34 0.03" width="0.40" height="0.48" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
-          <a-plane id="card-home-info" position="0.40 0.27 0.04" width="0.48" height="0.34" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
-          <a-plane id="card-home-molly" position="0.34 -0.28 0.03" width="0.40" height="0.48" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
+          <a-plane id="card-home-maple" position="-0.38 0.34 0.03" width="0.45" height="0.54" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
+          <a-plane id="card-home-info" position="0.39 0.27 0.04" width="0.42" height="0.29" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
+          <a-plane id="card-home-molly" position="0.33 -0.27 0.03" width="0.45" height="0.54" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
         </a-entity>
       </a-entity>
 
@@ -314,10 +314,10 @@
         <a-entity id="echuca-pin" position="-0.014 0.024 0.02" rotation="0 0 0" scale="1 1 1"></a-entity>
         <a-entity id="group-echuca">
           <a-entity id="echuca-lines"></a-entity>
-          <a-plane id="card-echuca-winery" position="-0.38 0.38 0.03" width="0.42" height="0.50" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
-          <a-plane id="card-echuca-info" position="0.36 0.32 0.04" width="0.50" height="0.38" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
-          <a-plane id="card-echuca-arbuthnot" position="-0.38 -0.34 0.03" width="0.40" height="0.48" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
-          <a-plane id="card-echuca-motel" position="0.30 -0.27 0.03" width="0.46" height="0.36" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
+          <a-plane id="card-echuca-winery" position="-0.36 0.38 0.03" width="0.47" height="0.56" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
+          <a-plane id="card-echuca-info" position="0.34 0.32 0.04" width="0.44" height="0.32" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
+          <a-plane id="card-echuca-arbuthnot" position="-0.36 -0.34 0.03" width="0.45" height="0.54" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
+          <a-plane id="card-echuca-motel" position="0.28 -0.27 0.03" width="0.52" height="0.40" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
         </a-entity>
       </a-entity>
 
@@ -331,19 +331,19 @@
         <!-- TUMUT GROUP (uses full canvas breathing room when selected) -->
         <a-entity id="group-tumut">
           <a-entity id="tumut-lines"></a-entity>
-          <a-plane id="card-tumut-river" position="-0.42 0.34 0.03" width="0.40" height="0.48" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
-          <a-plane id="card-tumut-info" position="0.38 0.30 0.04" width="0.48" height="0.36" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
-          <a-plane id="card-tumut-caves" position="-0.38 -0.32 0.03" width="0.40" height="0.48" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
-          <a-plane id="card-tumut-cabin" position="0.36 -0.28 0.03" width="0.40" height="0.48" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
+          <a-plane id="card-tumut-river" position="-0.35 0.31 0.03" width="0.45" height="0.54" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
+          <a-plane id="card-tumut-info" position="0.32 0.27 0.04" width="0.42" height="0.30" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
+          <a-plane id="card-tumut-caves" position="-0.32 -0.25 0.03" width="0.45" height="0.54" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
+          <a-plane id="card-tumut-cabin" position="0.30 -0.22 0.03" width="0.45" height="0.54" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
         </a-entity>
 
         <!-- CANBERRA GROUP (uses full canvas breathing room when selected) -->
         <a-entity id="group-canberra">
           <a-entity id="canberra-lines"></a-entity>
-          <a-plane id="card-canberra-apartment" position="-0.40 0.34 0.03" width="0.40" height="0.48" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
-          <a-plane id="card-canberra-info" position="0.38 0.28 0.04" width="0.48" height="0.36" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
-          <a-plane id="card-canberra-fireworks" position="-0.38 -0.30 0.03" width="0.46" height="0.36" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
-          <a-plane id="card-canberra-parliment" position="0.36 -0.28 0.03" width="0.48" height="0.36" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
+          <a-plane id="card-canberra-apartment" position="-0.30 0.31 0.03" width="0.45" height="0.54" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
+          <a-plane id="card-canberra-info" position="0.36 0.26 0.04" width="0.42" height="0.30" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
+          <a-plane id="card-canberra-fireworks" position="-0.28 -0.23 0.03" width="0.52" height="0.40" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
+          <a-plane id="card-canberra-parliment" position="0.34 -0.21 0.03" width="0.54" height="0.40" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
         </a-entity>
       </a-entity>
 
@@ -358,27 +358,27 @@
         <!-- WOLLONGONG GROUP (independent full-frame layout) -->
         <a-entity id="group-wollongong">
           <a-entity id="wollongong-lines"></a-entity>
-          <a-plane id="card-wollongong-bridge" position="-0.40 0.30 0.03" width="0.46" height="0.36" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
-          <a-plane id="card-wollongong-beach" position="0.42 0.24 0.03" width="0.38" height="0.46" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
-          <a-plane id="card-wollongong-info" position="-0.38 -0.28 0.04" width="0.46" height="0.35" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
-          <a-plane id="card-wollongong-rockpool" position="0.34 -0.32 0.03" width="0.46" height="0.36" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
+          <a-plane id="card-wollongong-bridge" position="-0.40 0.28 0.03" width="0.52" height="0.40" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
+          <a-plane id="card-wollongong-beach" position="0.48 0.08 0.03" width="0.43" height="0.52" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
+          <a-plane id="card-wollongong-info" position="-0.36 -0.26 0.04" width="0.40" height="0.29" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
+          <a-plane id="card-wollongong-rockpool" position="0.28 -0.44 0.03" width="0.52" height="0.40" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
         </a-entity>
 
         <!-- NEWCASTLE GROUP (independent full-frame layout) -->
         <a-entity id="group-newcastle">
           <a-entity id="newcastle-lines"></a-entity>
-          <a-plane id="card-newcastle-studio" position="-0.40 0.34 0.03" width="0.46" height="0.36" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
-          <a-plane id="card-newcastle-bogey" position="0.38 0.30 0.03" width="0.46" height="0.36" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
-          <a-plane id="card-newcastle-info" position="-0.38 -0.28 0.04" width="0.46" height="0.35" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
-          <a-plane id="card-newcastle-beach" position="0.40 -0.24 0.03" width="0.46" height="0.36" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
+          <a-plane id="card-newcastle-studio" position="-0.40 0.34 0.03" width="0.52" height="0.40" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
+          <a-plane id="card-newcastle-bogey" position="0.36 0.30 0.03" width="0.52" height="0.40" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
+          <a-plane id="card-newcastle-info" position="-0.36 -0.28 0.04" width="0.40" height="0.29" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
+          <a-plane id="card-newcastle-beach" position="0.42 -0.20 0.03" width="0.52" height="0.40" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
         </a-entity>
 
         <!-- DUBBO GROUP (independent full-frame layout) -->
         <a-entity id="group-dubbo">
           <a-entity id="dubbo-lines"></a-entity>
-          <a-plane id="card-dubbo-garden" position="-0.40 0.32 0.03" width="0.40" height="0.48" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
-          <a-plane id="card-dubbo-telescope" position="-0.40 -0.32 0.03" width="0.40" height="0.48" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
-          <a-plane id="card-dubbo-info" position="0.38 -0.02 0.04" width="0.48" height="0.36" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
+          <a-plane id="card-dubbo-garden" position="-0.40 0.34 0.03" width="0.45" height="0.54" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
+          <a-plane id="card-dubbo-telescope" position="-0.40 -0.32 0.03" width="0.45" height="0.54" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
+          <a-plane id="card-dubbo-info" position="0.40 -0.14 0.04" width="0.42" height="0.30" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
         </a-entity>
       </a-entity>
 
@@ -389,10 +389,10 @@
         <a-entity id="mildura-pin" position="0.024 0.004 0.02" rotation="0 0 0" scale="1 1 1"></a-entity>
         <a-entity id="group-mildura">
           <a-entity id="mildura-lines"></a-entity>
-          <a-plane id="card-mildura-house" position="-0.40 0.34 0.03" width="0.46" height="0.36" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
-          <a-plane id="card-mildura-botanic" position="0.38 0.28 0.03" width="0.46" height="0.36" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
-          <a-plane id="card-mildura-river" position="-0.38 -0.32 0.03" width="0.46" height="0.36" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
-          <a-plane id="card-mildura-info" position="0.40 -0.18 0.04" width="0.48" height="0.36" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
+          <a-plane id="card-mildura-house" position="-0.40 0.34 0.03" width="0.52" height="0.40" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
+          <a-plane id="card-mildura-botanic" position="0.36 0.28 0.03" width="0.52" height="0.40" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
+          <a-plane id="card-mildura-river" position="-0.38 -0.32 0.03" width="0.52" height="0.40" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
+          <a-plane id="card-mildura-info" position="0.40 -0.18 0.04" width="0.42" height="0.30" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
         </a-entity>
       </a-entity>
     </a-scene>
@@ -742,26 +742,28 @@ function buildDashedLines(containerEl, origin, targets) {
 
       function makePolaroidTexture(imgEl, label, landscape = false) {
         const canvas = document.createElement("canvas");
-        canvas.width = landscape ? 720 : 600;
-        canvas.height = landscape ? 560 : 720;
+        canvas.width = landscape ? 780 : 660;
+        canvas.height = landscape ? 620 : 790;
         const ctx = canvas.getContext("2d");
 
         // Card background + border
         ctx.fillStyle = "#FAF9F6";
-        roundRect(ctx, 16, 16, canvas.width - 32, canvas.height - 32, 22);
+        roundRect(ctx, 14, 14, canvas.width - 28, canvas.height - 28, 22);
         ctx.fill();
         ctx.lineWidth = 3;
         ctx.strokeStyle = "rgba(34, 34, 34, 0.35)";
         ctx.stroke();
 
-        // Cover-crop photo frame
-        const px = 46;
-        const py = 46;
-        const pw = canvas.width - 92;
-        const ph = landscape ? 350 : 508;
+        // Cover-crop photo frame (slightly taller/wider since caption fits cleanly)
+        const px = 38;
+        const py = 38;
+        const pw = canvas.width - 76;
+        const lines = label.split("\n");
+        const captionAreaH = lines.length > 1 ? 190 : 130;
+        const ph = canvas.height - py - captionAreaH - 18;
 
         ctx.save();
-        roundRect(ctx, px, py, pw, ph, 8);
+        roundRect(ctx, px, py, pw, ph, 10);
         ctx.clip();
         if (imgEl && imgEl.naturalWidth > 0) {
           const iw = imgEl.naturalWidth;
@@ -780,17 +782,23 @@ function buildDashedLines(containerEl, origin, targets) {
         }
         ctx.restore();
 
-        // Caption (supports \n for 2-line labels)
+        // Doubled caption text size (was 38px -> 72px, auto-shrunk only if wider than frame)
         ctx.fillStyle = "#222222";
-        const lines = label.split("\n");
-        ctx.font = '600 38px "Zilla Slab", Georgia, serif';
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        const baseY = py + ph + (canvas.height - 16 - (py + ph)) / 2;
+        let fontSize = 72;
+        ctx.font = `600 ${fontSize}px "Zilla Slab", Georgia, serif`;
+        const maxLabelW = canvas.width - 76;
+        while (fontSize > 44 && lines.some((ln) => ctx.measureText(ln).width > maxLabelW)) {
+          fontSize -= 4;
+          ctx.font = `600 ${fontSize}px "Zilla Slab", Georgia, serif`;
+        }
+
+        const baseY = py + ph + (canvas.height - 14 - (py + ph)) / 2;
         if (lines.length === 1) {
           ctx.fillText(lines[0], canvas.width / 2, baseY);
         } else {
-          const lineH = 44;
+          const lineH = fontSize * 1.12;
           const startY = baseY - ((lines.length - 1) * lineH) / 2;
           lines.forEach((ln, idx) => ctx.fillText(ln, canvas.width / 2, startY + idx * lineH));
         }
@@ -800,52 +808,64 @@ function buildDashedLines(containerEl, origin, targets) {
 
       function makeInfoCardTexture(town) {
         const canvas = document.createElement("canvas");
-        canvas.width = 760;
-        canvas.height = 580;
+        canvas.width = 920;
+        canvas.height = 680;
         const ctx = canvas.getContext("2d");
 
         // Card background + ink border
         ctx.fillStyle = "#FAF9F6";
-        roundRect(ctx, 16, 16, 728, 548, 26);
+        roundRect(ctx, 16, 16, canvas.width - 32, canvas.height - 32, 28);
         ctx.fill();
-        ctx.lineWidth = 4;
+        ctx.lineWidth = 5;
         ctx.strokeStyle = "#222222";
         ctx.stroke();
 
-        // Sage pill badge (auto-sized for longer town names like CANBERRA)
-        ctx.font = '700 42px "Zilla Slab", Georgia, serif';
-        const pillW = Math.max(260, ctx.measureText(town.badge).width + 76);
+        // Doubled sage pill badge text (was 42px -> 74px)
+        ctx.font = '700 74px "Zilla Slab", Georgia, serif';
+        const pillW = Math.min(canvas.width - 104, Math.max(360, ctx.measureText(town.badge).width + 96));
+        const pillH = 112;
         ctx.fillStyle = "#8EA07E";
-        roundRect(ctx, 56, 56, pillW, 78, 39);
+        roundRect(ctx, 52, 50, pillW, pillH, pillH / 2);
         ctx.fill();
         ctx.fillStyle = "#FFFFFF";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillText(town.badge, 56 + pillW / 2, 97);
+        ctx.fillText(town.badge, 52 + pillW / 2, 50 + pillH / 2 + 2);
 
-        // Subtitle
+        // Doubled subtitle text (was 26px -> 48px)
         ctx.fillStyle = "#222222";
-        ctx.font = '600 26px "Zilla Slab", Georgia, serif';
+        ctx.font = '600 46px "Zilla Slab", Georgia, serif';
         ctx.textAlign = "left";
-        ctx.fillText(town.subtitle, 56, 182);
+        ctx.fillText(town.subtitle, 54, 212);
 
-        // Wrapped description
-        ctx.font = '500 38px "Zilla Slab", Georgia, serif';
-        wrapText(ctx, town.description, 56, 248, 648, 48);
-
-        // Details callout (only for targets where allowDetails is not false)
-        if (town.allowDetails !== false) {
-          ctx.font = '600 30px "Zilla Slab", Georgia, serif';
-          ctx.fillStyle = "#4A5244";
-          ctx.fillText("DETAILS →", 56, 476);
-          ctx.lineWidth = 2.5;
-          ctx.strokeStyle = "#8EA07E";
-          ctx.beginPath();
-          ctx.moveTo(56, 498);
-          ctx.lineTo(222, 498);
-          ctx.stroke();
+        // Doubled description text (was 38px -> 68px, auto-fit if very long so nothing clips)
+        let descSize = 68;
+        ctx.font = `500 ${descSize}px "Zilla Slab", Georgia, serif`;
+        const maxW = canvas.width - 108;
+        const maxDescBottom = canvas.height - 56;
+        const countLines = (text, sz) => {
+          ctx.font = `500 ${sz}px "Zilla Slab", Georgia, serif`;
+          const words = text.split(" ");
+          let line = "";
+          let lines = 1;
+          for (let i = 0; i < words.length; i++) {
+            const testLine = line ? `${line} ${words[i]}` : words[i];
+            if (ctx.measureText(testLine).width > maxW && line) {
+              lines++;
+              line = words[i];
+            } else {
+              line = testLine;
+            }
+          }
+          return lines;
+        };
+        while (descSize > 48 && 280 + countLines(town.description, descSize) * (descSize * 1.18) > maxDescBottom) {
+          descSize -= 4;
         }
+        ctx.font = `500 ${descSize}px "Zilla Slab", Georgia, serif`;
+        wrapText(ctx, town.description, 54, 290, maxW, descSize * 1.18);
 
+        // ("DETAILS →" text removed as requested)
         return canvas;
       }
 
