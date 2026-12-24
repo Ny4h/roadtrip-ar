@@ -1,0 +1,919 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+    <title>Southeast Australia Road Trip — Single-Target AR Map</title>
+
+    <!-- Zilla Slab from Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- A-Frame + MindAR -->
+    <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+
+    <style>
+      :root {
+        --sage: #8ea07e;
+        --paper: #faf9f6;
+        --ink: #222222;
+        --pink: #ec408d;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        font-family: "Zilla Slab", Georgia, serif;
+        background: transparent;
+      }
+
+      .a-enter-vr,
+      .a-enter-vr-button,
+      .a-enter-ar,
+      .a-enter-ar-button {
+        display: none !important;
+      }
+
+      /* Permanent bottom bar: updates to whichever town pin is closest to screen center */
+      #town-bar-wrap {
+        position: fixed;
+        left: 12px;
+        right: 12px;
+        bottom: 12px;
+        z-index: 20;
+        display: flex;
+        align-items: stretch;
+        gap: 10px;
+        opacity: 0;
+        transform: translateY(10px);
+        pointer-events: none;
+        transition: opacity 0.25s ease, transform 0.25s ease;
+      }
+
+      #town-bar-wrap.visible {
+        opacity: 1;
+        transform: translateY(0);
+      }
+
+      .town-bar {
+        flex: 1 1 0;
+        min-width: 0;
+        background: var(--paper);
+        border: 1.5px solid var(--ink);
+        border-radius: 14px;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+        padding: 12px 14px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        cursor: default;
+        user-select: none;
+        pointer-events: none;
+      }
+
+      .town-bar.clickable {
+        cursor: pointer;
+        pointer-events: auto;
+      }
+
+      .town-bar .bar-main {
+        display: flex;
+        align-items: center;
+        gap: 8px 10px;
+        flex-wrap: wrap;
+        min-width: 0;
+      }
+
+      .pill {
+        background: var(--sage);
+        color: #ffffff;
+        font-weight: 700;
+        font-size: 0.78rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        padding: 5px 14px;
+        border-radius: 999px;
+        white-space: nowrap;
+      }
+
+      .town-bar .bar-dates {
+        color: var(--ink);
+        font-weight: 500;
+        font-size: 0.88rem;
+        opacity: 0.85;
+      }
+
+      .town-bar .bar-chevron {
+        width: 18px;
+        height: 18px;
+        flex-shrink: 0;
+        color: var(--ink);
+        opacity: 0.7;
+      }
+
+      /* Stationary details modal */
+      #detail-modal {
+        position: fixed;
+        inset: 0;
+        z-index: 40;
+        background: rgba(18, 20, 18, 0.35);
+        display: none;
+        align-items: flex-end;
+        justify-content: center;
+        padding: 12px;
+      }
+
+      #detail-modal.open {
+        display: flex;
+      }
+
+      .modal-card {
+        width: 100%;
+        max-width: 520px;
+        max-height: 75vh;
+        overflow-y: auto;
+        background: var(--paper);
+        border: 1.5px solid var(--ink);
+        border-radius: 14px;
+        padding: 16px 18px;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+        color: var(--ink);
+      }
+
+      .modal-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 10px;
+      }
+
+      .modal-header-left {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .modal-dates {
+        font-size: 0.9rem;
+        font-weight: 500;
+        opacity: 0.85;
+      }
+
+      .modal-close {
+        background: none;
+        border: 1.5px solid var(--ink);
+        border-radius: 999px;
+        padding: 4px 12px;
+        font-family: "Zilla Slab", serif;
+        font-weight: 600;
+        font-size: 0.82rem;
+        color: var(--ink);
+        cursor: pointer;
+      }
+
+      .modal-label {
+        font-size: 0.78rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #4a5244;
+        margin: 4px 0 6px;
+      }
+
+      .modal-activities {
+        margin: 0;
+        font-size: 1rem;
+        line-height: 1.45;
+        white-space: pre-line;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Permanent Bottom Bar (auto-switches to closest town pin to center) -->
+    <div id="town-bar-wrap" aria-hidden="true"></div>
+
+    <!-- Stationary Details Modal -->
+    <div id="detail-modal">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div class="modal-header-left">
+            <span class="pill" id="modal-pill"></span>
+            <span class="modal-dates" id="modal-dates"></span>
+          </div>
+          <button class="modal-close" id="modal-close">Close</button>
+        </div>
+        <div class="modal-label">Activities &amp; Details</div>
+        <p class="modal-activities" id="modal-activities"></p>
+      </div>
+    </div>
+
+    <a-scene
+      mindar-image="imageTargetSrc: ./targets.mind; maxTrack: 1; filterMinCF: 0.001; filterBeta: 0.01; uiScanning: yes;"
+      color-space="sRGB"
+      renderer="colorManagement: true; physicallyCorrectLights: true; antialias: true;"
+      vr-mode-ui="enabled: false"
+      xr-mode-ui="enabled: false"
+      device-orientation-permission-ui="enabled: false"
+      closest-town-tracker
+    >
+      <a-assets>
+        <!-- Reuses existing assets from root ../assets/ -->
+        <!-- Home -->
+        <img id="home-maple" src="../assets/home/home-maple.jpg" crossorigin="anonymous" />
+        <img id="home-molly" src="../assets/home/home-molly.jpg" crossorigin="anonymous" />
+        <!-- Echuca -->
+        <img id="echuca-winery" src="../assets/echuca/echuca-winery.jpg" crossorigin="anonymous" />
+        <img id="echuca-arbuthnot" src="../assets/echuca/echuca-boat.jpg" crossorigin="anonymous" />
+        <img id="echuca-motel" src="../assets/echuca/echuca-motel.jpg" crossorigin="anonymous" />
+        <!-- Tumut & Canberra -->
+        <img id="tumut-river" src="../assets/tumutcanberra/tumut-river.jpg" crossorigin="anonymous" />
+        <img id="tumut-caves" src="../assets/tumutcanberra/tumut-caves.jpg" crossorigin="anonymous" />
+        <img id="tumut-cabin" src="../assets/tumutcanberra/tumut-cabin.jpg" crossorigin="anonymous" />
+        <img id="canberra-apartment" src="../assets/tumutcanberra/canberra-apartment.jpg" crossorigin="anonymous" />
+        <img id="canberra-fireworks" src="../assets/tumutcanberra/canberra-fireworks.jpg" crossorigin="anonymous" />
+        <img id="canberra-parliment" src="../assets/tumutcanberra/canberra-parliment.jpg" crossorigin="anonymous" />
+        <!-- Wollongong -->
+        <img id="wollongong-bridge" src="../assets/wollongong/wollongong-bridge.jpg" crossorigin="anonymous" />
+        <img id="wollongong-beach" src="../assets/wollongong/wollongong-beach.jpg" crossorigin="anonymous" />
+        <img id="wollongong-rockpool" src="../assets/wollongong/wollongong-rockpool.jpg" crossorigin="anonymous" />
+        <!-- Newcastle -->
+        <img id="newcastle-studio" src="../assets/newcastle/newcastle-studio.jpg" crossorigin="anonymous" />
+        <img id="newcastle-bogey" src="../assets/newcastle/newcastle-bogey.jpg" crossorigin="anonymous" />
+        <img id="newcastle-beach" src="../assets/newcastle/newcastle-beach.jpg" crossorigin="anonymous" />
+        <!-- Dubbo -->
+        <img id="dubbo-garden" src="../assets/dubbo/dubbo-garden.jpg" crossorigin="anonymous" />
+        <img id="dubbo-telescope" src="../assets/dubbo/dubbo-telescope.jpg" crossorigin="anonymous" />
+        <!-- Mildura -->
+        <img id="mildura-house" src="../assets/mildura/mildura-house.jpg" crossorigin="anonymous" />
+        <img id="mildura-botanic" src="../assets/mildura/mildura-botanic.jpg" crossorigin="anonymous" />
+        <img id="mildura-river" src="../assets/mildura/mildura-river.jpg" crossorigin="anonymous" />
+      </a-assets>
+
+      <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+
+      <!-- Single Full-Map Target (targetIndex: 0) -->
+      <!-- Tweak each cluster's position="X Y 0" and scale="S S S" to match the pink dots on your full map image -->
+      <a-entity id="target-0" mindar-image-target="targetIndex: 0">
+
+        <!-- HOME (far left) -->
+        <a-entity id="cluster-home" position="-0.40 -0.18 0" scale="0.22 0.22 0.22">
+          <a-entity id="home-lines"></a-entity>
+          <a-entity id="home-pin" position="-0.02 -0.02 0.02" rotation="90 0 0" scale="0.16 0.16 0.16"></a-entity>
+          <a-plane id="card-home-maple" position="-0.38 0.34 0.03" width="0.40" height="0.48" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
+          <a-plane id="card-home-info" position="0.39 0.27 0.04" width="0.48" height="0.34" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
+          <a-plane id="card-home-molly" position="0.33 -0.27 0.03" width="0.40" height="0.48" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
+        </a-entity>
+
+        <!-- MILDURA (upper-left along Murray) -->
+        <a-entity id="cluster-mildura" position="-0.22 0.06 0" scale="0.20 0.20 0.20">
+          <a-entity id="mildura-lines"></a-entity>
+          <a-entity id="mildura-pin" position="-0.02 -0.02 0.02" rotation="90 0 0" scale="0.16 0.16 0.16"></a-entity>
+          <a-plane id="card-mildura-house" position="-0.40 0.34 0.03" width="0.46" height="0.36" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
+          <a-plane id="card-mildura-botanic" position="0.36 0.28 0.03" width="0.46" height="0.36" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
+          <a-plane id="card-mildura-river" position="-0.38 -0.32 0.03" width="0.46" height="0.36" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
+          <a-plane id="card-mildura-info" position="0.40 -0.18 0.04" width="0.48" height="0.36" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
+        </a-entity>
+
+        <!-- ECHUCA (lower-center) -->
+        <a-entity id="cluster-echuca" position="-0.04 -0.18 0" scale="0.20 0.20 0.20">
+          <a-entity id="echuca-lines"></a-entity>
+          <a-entity id="echuca-pin" position="-0.02 -0.01 0.02" rotation="90 0 0" scale="0.16 0.16 0.16"></a-entity>
+          <a-plane id="card-echuca-winery" position="-0.36 0.38 0.03" width="0.42" height="0.50" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
+          <a-plane id="card-echuca-info" position="0.34 0.32 0.04" width="0.50" height="0.38" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
+          <a-plane id="card-echuca-arbuthnot" position="-0.36 -0.34 0.03" width="0.40" height="0.48" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
+          <a-plane id="card-echuca-motel" position="0.28 -0.27 0.03" width="0.46" height="0.36" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
+        </a-entity>
+
+        <!-- TUMUT & CANBERRA (center-right) -->
+        <a-entity id="cluster-tumut-canberra" position="0.20 -0.08 0" scale="0.20 0.20 0.20">
+          <a-entity id="tumut-lines"></a-entity>
+          <a-entity id="canberra-lines"></a-entity>
+          <a-entity id="tumut-pin" position="-0.18 -0.02 0.02" rotation="90 0 0" scale="0.14 0.14 0.14"></a-entity>
+          <a-entity id="canberra-pin" position="0.16 0.00 0.02" rotation="90 0 0" scale="0.14 0.14 0.14"></a-entity>
+          <!-- Tumut -->
+          <a-plane id="card-tumut-river" position="-0.56 0.45 0.03" width="0.36" height="0.43" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
+          <a-plane id="card-tumut-info" position="-0.08 0.34 0.04" width="0.42" height="0.32" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
+          <a-plane id="card-tumut-caves" position="-0.58 -0.14 0.03" width="0.34" height="0.41" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
+          <a-plane id="card-tumut-cabin" position="-0.26 -0.52 0.03" width="0.34" height="0.41" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
+          <!-- Canberra -->
+          <a-plane id="card-canberra-apartment" position="0.54 0.39 0.03" width="0.36" height="0.43" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
+          <a-plane id="card-canberra-info" position="0.18 -0.17 0.04" width="0.42" height="0.32" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
+          <a-plane id="card-canberra-fireworks" position="0.62 -0.21 0.03" width="0.38" height="0.30" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
+          <a-plane id="card-canberra-parliment" position="0.34 -0.56 0.03" width="0.44" height="0.34" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
+        </a-entity>
+
+        <!-- WOLLONGONG (coast, below Newcastle) -->
+        <a-entity id="cluster-wollongong" position="0.38 -0.02 0" scale="0.20 0.20 0.20">
+          <a-entity id="wollongong-lines"></a-entity>
+          <a-entity id="wollongong-pin" position="0.00 -0.05 0.02" rotation="90 0 0" scale="0.16 0.16 0.16"></a-entity>
+          <a-plane id="card-wollongong-bridge" position="-0.40 0.28 0.03" width="0.46" height="0.36" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
+          <a-plane id="card-wollongong-beach" position="0.48 0.08 0.03" width="0.38" height="0.46" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
+          <a-plane id="card-wollongong-info" position="-0.36 -0.26 0.04" width="0.46" height="0.35" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
+          <a-plane id="card-wollongong-rockpool" position="0.28 -0.44 0.03" width="0.46" height="0.36" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
+        </a-entity>
+
+        <!-- NEWCASTLE (coast, upper-right) -->
+        <a-entity id="cluster-newcastle" position="0.42 0.16 0" scale="0.20 0.20 0.20">
+          <a-entity id="newcastle-lines"></a-entity>
+          <a-entity id="newcastle-pin" position="0.00 -0.02 0.02" rotation="90 0 0" scale="0.16 0.16 0.16"></a-entity>
+          <a-plane id="card-newcastle-studio" position="-0.40 0.34 0.03" width="0.46" height="0.36" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
+          <a-plane id="card-newcastle-bogey" position="0.36 0.30 0.03" width="0.46" height="0.36" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
+          <a-plane id="card-newcastle-info" position="-0.36 -0.28 0.04" width="0.46" height="0.35" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
+          <a-plane id="card-newcastle-beach" position="0.42 -0.20 0.03" width="0.46" height="0.36" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
+        </a-entity>
+
+        <!-- DUBBO (upper-center inland) -->
+        <a-entity id="cluster-dubbo" position="0.16 0.20 0" scale="0.20 0.20 0.20">
+          <a-entity id="dubbo-lines"></a-entity>
+          <a-entity id="dubbo-pin" position="0.00 0.02 0.02" rotation="90 0 0" scale="0.16 0.16 0.16"></a-entity>
+          <a-plane id="card-dubbo-garden" position="-0.40 0.34 0.03" width="0.40" height="0.48" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
+          <a-plane id="card-dubbo-telescope" position="-0.40 -0.32 0.03" width="0.40" height="0.48" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
+          <a-plane id="card-dubbo-info" position="0.40 -0.14 0.04" width="0.48" height="0.36" material="transparent: true; alphaTest: 0.01; side: double;"></a-plane>
+        </a-entity>
+
+      </a-entity>
+    </a-scene>
+
+    <script>
+      const TOWNS = [
+        {
+          id: "home",
+          badge: "HOME",
+          subtitle: "ADELAIDE HILLS • START",
+          dates: "DATES: ~ – DECEMBER 28TH",
+          description: "Free food and doggy cuddles",
+          detailsText: "",
+          allowDetails: false,
+          pinId: "home-pin",
+          linesId: "home-lines",
+          photos: [
+            { imgId: "home-maple", label: "Maple", planeId: "card-home-maple" },
+            { imgId: "home-molly", label: "Molly", planeId: "card-home-molly" },
+          ],
+          infoPlaneId: "card-home-info",
+          pinPos: [-0.02, -0.02, 0.02],
+          lineTargets: [
+            [-0.22, 0.20, 0.015],
+            [0.22, 0.17, 0.015],
+            [0.19, -0.13, 0.015],
+          ],
+        },
+        {
+          id: "echuca",
+          badge: "ECHUCA",
+          subtitle: "STOP 1 • MURRAY RIVER",
+          dates: "DATES: DECEMBER 28TH",
+          description: "Our very first stop! Hopefully the winery is open despite the public holiday...",
+          detailsText: "Activities placeholder — add your planned activities and notes for Echuca here.",
+          allowDetails: true,
+          pinId: "echuca-pin",
+          linesId: "echuca-lines",
+          photos: [
+            { imgId: "echuca-winery", label: "St Annes winery", planeId: "card-echuca-winery" },
+            { imgId: "echuca-arbuthnot", label: "The Arbuthnot", planeId: "card-echuca-arbuthnot" },
+            { imgId: "echuca-motel", label: "Pastoral Motel
+(sorry)", planeId: "card-echuca-motel", landscape: true },
+          ],
+          infoPlaneId: "card-echuca-info",
+          pinPos: [-0.02, -0.01, 0.02],
+          lineTargets: [
+            [-0.20, 0.21, 0.015],
+            [0.18, 0.19, 0.015],
+            [-0.20, -0.17, 0.015],
+            [0.13, -0.13, 0.015],
+          ],
+        },
+        {
+          id: "tumut",
+          badge: "TUMUT",
+          subtitle: "STOP 2 • SNOWY MOUNTAINS",
+          dates: "DATES: DEC 29TH – 30TH",
+          description: "River town near the Snowy Mountains. Plenty of cute shops and swimming",
+          detailsText: "Activities placeholder — add your planned activities and notes for Tumut here.",
+          allowDetails: true,
+          pinId: "tumut-pin",
+          linesId: "tumut-lines",
+          photos: [
+            { imgId: "tumut-river", label: "Tumut River", planeId: "card-tumut-river" },
+            { imgId: "tumut-caves", label: "Yarrangobilly
+Caves", planeId: "card-tumut-caves" },
+            { imgId: "tumut-cabin", label: 'Cute "log"
+cabin', planeId: "card-tumut-cabin" },
+          ],
+          infoPlaneId: "card-tumut-info",
+          pinPos: [-0.18, -0.02, 0.02],
+          lineTargets: [
+            [-0.42, 0.30, 0.015],
+            [-0.12, 0.20, 0.015],
+            [-0.42, -0.11, 0.015],
+            [-0.24, -0.34, 0.015],
+          ],
+        },
+        {
+          id: "canberra",
+          badge: "CANBERRA",
+          subtitle: "STOP 3 • ACT",
+          dates: "DATES: DEC 31ST – JAN 2ND",
+          description: "Nice accommodation in Canberra. Hopefully lots to do!",
+          detailsText: "Activities placeholder — add your planned activities and notes for Canberra here.",
+          allowDetails: true,
+          pinId: "canberra-pin",
+          linesId: "canberra-lines",
+          photos: [
+            { imgId: "canberra-apartment", label: "AirBnB
+apartment!", planeId: "card-canberra-apartment" },
+            { imgId: "canberra-fireworks", label: "New Years
+fireworks", planeId: "card-canberra-fireworks", landscape: true },
+            { imgId: "canberra-parliment", label: "Parliament House", planeId: "card-canberra-parliment", landscape: true },
+          ],
+          infoPlaneId: "card-canberra-info",
+          pinPos: [0.16, 0.00, 0.02],
+          lineTargets: [
+            [0.40, 0.23, 0.015],
+            [0.18, -0.05, 0.015],
+            [0.45, -0.17, 0.015],
+            [0.30, -0.40, 0.015],
+          ],
+        },
+        {
+          id: "wollongong",
+          badge: "WOLLONGONG",
+          subtitle: "STOP 4 • SOUTH COAST",
+          dates: "DATES: JAN 3RD – 4TH",
+          description: "Wasn't quite sure where to stop originally, but it looked nice here.",
+          detailsText: "Activities placeholder — add your planned activities and notes for Wollongong here.",
+          allowDetails: true,
+          pinId: "wollongong-pin",
+          linesId: "wollongong-lines",
+          photos: [
+            { imgId: "wollongong-bridge", label: "Very cool bridge
+(to drive on)", planeId: "card-wollongong-bridge", landscape: true },
+            { imgId: "wollongong-beach", label: "Pretty
+beaches", planeId: "card-wollongong-beach" },
+            { imgId: "wollongong-rockpool", label: "Swimming
+rockpools", planeId: "card-wollongong-rockpool", landscape: true },
+          ],
+          infoPlaneId: "card-wollongong-info",
+          pinPos: [0.00, -0.05, 0.02],
+          lineTargets: [
+            [-0.22, 0.16, 0.015],
+            [0.29, 0.05, 0.015],
+            [-0.18, -0.17, 0.015],
+            [0.14, -0.28, 0.015],
+          ],
+        },
+        {
+          id: "newcastle",
+          badge: "NEWCASTLE",
+          subtitle: "STOP 5 • CENTRAL COAST",
+          dates: "DATES: JAN 5TH – 7TH",
+          description: "Our furthest destination! Lots of awesome beaches, bars, and coastal towns.",
+          detailsText: "Activities placeholder — add your planned activities and notes for Newcastle here.",
+          allowDetails: true,
+          pinId: "newcastle-pin",
+          linesId: "newcastle-lines",
+          photos: [
+            { imgId: "newcastle-studio", label: "Cute studio
+(with dogs!)", planeId: "card-newcastle-studio", landscape: true },
+            { imgId: "newcastle-bogey", label: "Bogey hole
+swimming", planeId: "card-newcastle-bogey", landscape: true },
+            { imgId: "newcastle-beach", label: "Nelson bay
+beaches", planeId: "card-newcastle-beach", landscape: true },
+          ],
+          infoPlaneId: "card-newcastle-info",
+          pinPos: [0.00, -0.02, 0.02],
+          lineTargets: [
+            [-0.22, 0.20, 0.015],
+            [0.20, 0.16, 0.015],
+            [-0.18, -0.17, 0.015],
+            [0.22, -0.14, 0.015],
+          ],
+        },
+        {
+          id: "dubbo",
+          badge: "DUBBO",
+          subtitle: "STOP 6 • CENTRAL WEST NSW",
+          dates: "DATES: JANUARY 8TH",
+          description: "On the way back now. Just a quick stop to break up the drive. Long driving day ahead",
+          detailsText: "Activities placeholder — add your planned activities and notes for Dubbo here.",
+          allowDetails: true,
+          pinId: "dubbo-pin",
+          linesId: "dubbo-lines",
+          photos: [
+            { imgId: "dubbo-garden", label: "Japanese garden", planeId: "card-dubbo-garden" },
+            { imgId: "dubbo-telescope", label: "Parkes radio
+telescope!", planeId: "card-dubbo-telescope" },
+          ],
+          infoPlaneId: "card-dubbo-info",
+          pinPos: [0.00, 0.02, 0.02],
+          lineTargets: [
+            [-0.22, 0.18, 0.015],
+            [-0.22, -0.17, 0.015],
+            [0.20, -0.07, 0.015],
+          ],
+        },
+        {
+          id: "mildura",
+          badge: "MILDURA",
+          subtitle: "STOP 7 • MURRAY RIVER",
+          dates: "DATES: JAN 9TH – 10TH",
+          description: "Final stop :( One day here to wander, drink wine, and wish we were in air conditioning",
+          detailsText: "Activities placeholder — add your planned activities and notes for Mildura here.",
+          allowDetails: true,
+          pinId: "mildura-pin",
+          linesId: "mildura-lines",
+          photos: [
+            { imgId: "mildura-house", label: "Basic but nice AirBnB", planeId: "card-mildura-house", landscape: true },
+            { imgId: "mildura-botanic", label: "Inland Botanic Garden", planeId: "card-mildura-botanic", landscape: true },
+            { imgId: "mildura-river", label: "Wander along
+the Murray", planeId: "card-mildura-river", landscape: true },
+          ],
+          infoPlaneId: "card-mildura-info",
+          pinPos: [-0.02, -0.02, 0.02],
+          lineTargets: [
+            [-0.22, 0.19, 0.015],
+            [0.18, 0.14, 0.015],
+            [-0.20, -0.17, 0.015],
+            [0.20, -0.11, 0.015],
+          ],
+        },
+      ];
+
+      // --- 3D Teardrop Map Pin Builder ---
+      function buildTeardropPin(containerEl) {
+        const shape = new THREE.Shape();
+        shape.moveTo(0, 0);
+        shape.bezierCurveTo(-0.08, 0.18, -0.46, 0.52, -0.46, 0.85);
+        shape.absarc(0, 0.85, 0.46, Math.PI, 0, true);
+        shape.bezierCurveTo(0.46, 0.52, 0.08, 0.18, 0, 0);
+
+        const hole = new THREE.Path();
+        hole.absarc(0, 0.85, 0.18, 0, Math.PI * 2, true);
+        shape.holes.push(hole);
+
+        const geom = new THREE.ExtrudeGeometry(shape, {
+          depth: 0.14,
+          bevelEnabled: true,
+          bevelSegments: 4,
+          steps: 1,
+          bevelSize: 0.04,
+          bevelThickness: 0.04,
+        });
+        geom.translate(0, 0, -0.07);
+
+        const mesh = new THREE.Mesh(
+          geom,
+          new THREE.MeshStandardMaterial({ color: 0xec408d, roughness: 0.25, metalness: 0.05 })
+        );
+        const outlineMesh = new THREE.Mesh(
+          geom.clone(),
+          new THREE.MeshBasicMaterial({ color: 0x222222, side: THREE.BackSide })
+        );
+        outlineMesh.scale.set(1.06, 1.04, 1.12);
+
+        const group = new THREE.Group();
+        group.add(mesh);
+        group.add(outlineMesh);
+        containerEl.setObject3D("mesh", group);
+      }
+
+      // --- Dashed Leader Lines ---
+      function buildDashedLines(containerEl, origin, targets) {
+        const group = new THREE.Group();
+        const mat = new THREE.LineDashedMaterial({
+          color: 0x222222,
+          dashSize: 0.025,
+          gapSize: 0.02,
+          transparent: true,
+          opacity: 0.65,
+        });
+        targets.forEach((pt) => {
+          const geom = new THREE.BufferGeometry().setFromPoints([
+            new THREE.Vector3(...origin),
+            new THREE.Vector3(...pt),
+          ]);
+          const line = new THREE.Line(geom, mat);
+          line.computeLineDistances();
+          group.add(line);
+        });
+        containerEl.setObject3D("mesh", group);
+      }
+
+      // --- Canvas Helpers ---
+      function roundRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+      }
+
+      function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
+        const words = text.split(" ");
+        let line = "";
+        let currY = y;
+        for (let i = 0; i < words.length; i++) {
+          const testLine = line ? `${line} ${words[i]}` : words[i];
+          if (ctx.measureText(testLine).width > maxWidth && line) {
+            ctx.fillText(line, x, currY);
+            line = words[i];
+            currY += lineHeight;
+          } else {
+            line = testLine;
+          }
+        }
+        if (line) ctx.fillText(line, x, currY);
+      }
+
+      function applyCanvasTexture(planeEl, canvas) {
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.needsUpdate = true;
+        const mesh = planeEl.getObject3D("mesh");
+        if (mesh) {
+          mesh.material.map = tex;
+          mesh.material.needsUpdate = true;
+        } else {
+          planeEl.addEventListener("loaded", () => applyCanvasTexture(planeEl, canvas), { once: true });
+        }
+      }
+
+      function makePolaroidTexture(imgEl, label, landscape = false) {
+        const canvas = document.createElement("canvas");
+        canvas.width = landscape ? 720 : 600;
+        canvas.height = landscape ? 560 : 720;
+        const ctx = canvas.getContext("2d");
+
+        ctx.fillStyle = "#FAF9F6";
+        roundRect(ctx, 16, 16, canvas.width - 32, canvas.height - 32, 22);
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = "rgba(34, 34, 34, 0.35)";
+        ctx.stroke();
+
+        const px = 46;
+        const py = 46;
+        const pw = canvas.width - 92;
+        const ph = landscape ? 350 : 508;
+
+        ctx.save();
+        roundRect(ctx, px, py, pw, ph, 8);
+        ctx.clip();
+        if (imgEl && imgEl.naturalWidth > 0) {
+          const iw = imgEl.naturalWidth;
+          const ih = imgEl.naturalHeight;
+          const targetAspect = pw / ph;
+          const imgAspect = iw / ih;
+          let sx = 0, sy = 0, sw = iw, sh = ih;
+          if (imgAspect > targetAspect) {
+            sw = ih * targetAspect;
+            sx = (iw - sw) / 2;
+          } else {
+            sh = iw / targetAspect;
+            sy = (ih - sh) / 2;
+          }
+          ctx.drawImage(imgEl, sx, sy, sw, sh, px, py, pw, ph);
+        }
+        ctx.restore();
+
+        ctx.fillStyle = "#222222";
+        const lines = label.split("
+");
+        ctx.font = '600 38px "Zilla Slab", Georgia, serif';
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        const baseY = py + ph + (canvas.height - 16 - (py + ph)) / 2;
+        if (lines.length === 1) {
+          ctx.fillText(lines[0], canvas.width / 2, baseY);
+        } else {
+          const lineH = 44;
+          const startY = baseY - ((lines.length - 1) * lineH) / 2;
+          lines.forEach((ln, idx) => ctx.fillText(ln, canvas.width / 2, startY + idx * lineH));
+        }
+
+        return canvas;
+      }
+
+      function makeInfoCardTexture(town) {
+        const canvas = document.createElement("canvas");
+        canvas.width = 760;
+        canvas.height = 580;
+        const ctx = canvas.getContext("2d");
+
+        ctx.fillStyle = "#FAF9F6";
+        roundRect(ctx, 16, 16, 728, 548, 26);
+        ctx.fill();
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = "#222222";
+        ctx.stroke();
+
+        ctx.font = '700 42px "Zilla Slab", Georgia, serif';
+        const pillW = Math.max(260, ctx.measureText(town.badge).width + 76);
+        ctx.fillStyle = "#8EA07E";
+        roundRect(ctx, 56, 56, pillW, 78, 39);
+        ctx.fill();
+        ctx.fillStyle = "#FFFFFF";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(town.badge, 56 + pillW / 2, 97);
+
+        ctx.fillStyle = "#222222";
+        ctx.font = '600 26px "Zilla Slab", Georgia, serif';
+        ctx.textAlign = "left";
+        ctx.fillText(town.subtitle, 56, 182);
+
+        ctx.font = '500 38px "Zilla Slab", Georgia, serif';
+        wrapText(ctx, town.description, 56, 248, 648, 48);
+
+        if (town.allowDetails !== false) {
+          ctx.font = '600 30px "Zilla Slab", Georgia, serif';
+          ctx.fillStyle = "#4A5244";
+          ctx.fillText("DETAILS →", 56, 476);
+          ctx.lineWidth = 2.5;
+          ctx.strokeStyle = "#8EA07E";
+          ctx.beginPath();
+          ctx.moveTo(56, 498);
+          ctx.lineTo(222, 498);
+          ctx.stroke();
+        }
+
+        return canvas;
+      }
+
+      // --- Permanent Bottom Bar & Modal ---
+      let targetActive = false;
+      let activeTownId = null;
+
+      const barWrap = document.getElementById("town-bar-wrap");
+      const modal = document.getElementById("detail-modal");
+      const modalPill = document.getElementById("modal-pill");
+      const modalDates = document.getElementById("modal-dates");
+      const modalActivities = document.getElementById("modal-activities");
+
+      function openDetailsModal(town) {
+        if (!town || town.allowDetails === false) return;
+        modalPill.textContent = town.badge;
+        modalDates.textContent = town.dates;
+        modalActivities.textContent = town.detailsText || town.description;
+        modal.classList.add("open");
+      }
+
+      function renderBottomBar(town) {
+        if (!town) {
+          barWrap.classList.remove("visible");
+          barWrap.setAttribute("aria-hidden", "true");
+          return;
+        }
+
+        barWrap.innerHTML = "";
+        const canOpenDetails = town.allowDetails !== false;
+
+        const card = document.createElement("div");
+        card.className = "town-bar" + (canOpenDetails ? " clickable" : "");
+        if (canOpenDetails) {
+          card.setAttribute("role", "button");
+          card.setAttribute("aria-label", `View ${town.badge} details`);
+          card.addEventListener("click", () => openDetailsModal(town));
+        }
+
+        const main = document.createElement("div");
+        main.className = "bar-main";
+
+        const pill = document.createElement("span");
+        pill.className = "pill";
+        pill.textContent = town.badge;
+        main.appendChild(pill);
+
+        const dates = document.createElement("span");
+        dates.className = "bar-dates";
+        dates.textContent = town.dates;
+        main.appendChild(dates);
+
+        card.appendChild(main);
+
+        if (canOpenDetails) {
+          card.insertAdjacentHTML(
+            "beforeend",
+            `<svg class="bar-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M8 9l4-4 4 4M8 15l4 4 4-4" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>`
+          );
+        }
+
+        barWrap.appendChild(card);
+        barWrap.classList.add("visible");
+        barWrap.setAttribute("aria-hidden", "false");
+      }
+
+      document.getElementById("modal-close").addEventListener("click", () => {
+        modal.classList.remove("open");
+      });
+
+      modal.addEventListener("click", (ev) => {
+        if (ev.target === modal) modal.classList.remove("open");
+      });
+
+      // --- Closest-Town-to-Center Tracker ---
+      // Runs while the single target is tracked; switches the bottom bar to whichever
+      // town's 3D pin projects closest to the center of the camera view (0, 0 in NDC),
+      // with hysteresis so it doesn't flicker right at the midpoint between two towns.
+      AFRAME.registerComponent("closest-town-tracker", {
+        init() {
+          this.worldPos = new THREE.Vector3();
+          this.ndcPos = new THREE.Vector3();
+          this.lastCheck = 0;
+        },
+        tick(time) {
+          if (!targetActive || time - this.lastCheck < 120) return;
+          this.lastCheck = time;
+
+          const camera = this.el.camera;
+          if (!camera) return;
+
+          let bestTown = null;
+          let bestDistSq = Infinity;
+          let currentDistSq = Infinity;
+
+          for (const town of TOWNS) {
+            const pinEl = document.getElementById(town.pinId);
+            if (!pinEl || !pinEl.object3D) continue;
+
+            pinEl.object3D.getWorldPosition(this.worldPos);
+            this.ndcPos.copy(this.worldPos).project(camera);
+
+            // Ignore points behind the camera
+            if (this.ndcPos.z > 1) continue;
+
+            const distSq = this.ndcPos.x * this.ndcPos.x + this.ndcPos.y * this.ndcPos.y;
+            if (town.id === activeTownId) currentDistSq = distSq;
+            if (distSq < bestDistSq) {
+              bestDistSq = distSq;
+              bestTown = town;
+            }
+          }
+
+          if (!bestTown) return;
+
+          // Hysteresis: only switch if a new town is noticeably closer than the current one
+          if (bestTown.id !== activeTownId) {
+            const currentIsStillClose =
+              activeTownId !== null && Math.sqrt(bestDistSq) > Math.sqrt(currentDistSq) * 0.85;
+            if (!currentIsStillClose) {
+              activeTownId = bestTown.id;
+              renderBottomBar(bestTown);
+            }
+          }
+        },
+      });
+
+      // --- Init ---
+      document.addEventListener("DOMContentLoaded", async () => {
+        await document.fonts.ready;
+
+        TOWNS.forEach((town) => {
+          buildTeardropPin(document.getElementById(town.pinId));
+          buildDashedLines(document.getElementById(town.linesId), town.pinPos, town.lineTargets);
+
+          const infoEl = document.getElementById(town.infoPlaneId);
+          applyCanvasTexture(infoEl, makeInfoCardTexture(town));
+
+          town.photos.forEach((p) => {
+            const imgEl = document.getElementById(p.imgId);
+            const planeEl = document.getElementById(p.planeId);
+            const render = () =>
+              applyCanvasTexture(planeEl, makePolaroidTexture(imgEl, p.label, Boolean(p.landscape)));
+            if (imgEl.complete && imgEl.naturalWidth > 0) render();
+            else imgEl.addEventListener("load", render, { once: true });
+          });
+        });
+
+        const targetEl = document.getElementById("target-0");
+        targetEl.addEventListener("targetFound", () => {
+          targetActive = true;
+          if (activeTownId) {
+            const town = TOWNS.find((t) => t.id === activeTownId);
+            if (town) renderBottomBar(town);
+          }
+        });
+        targetEl.addEventListener("targetLost", () => {
+          targetActive = false;
+          renderBottomBar(null);
+        });
+      });
+    </script>
+  </body>
+</html>
