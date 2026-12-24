@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-    <title>Southeast Australia Road Trip — AR Map v5</title>
+    <title>Southeast Australia Road Trip — AR Map v6</title>
 
     <!-- Fonts matching reference style -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -613,41 +613,72 @@
       };
 
       // --- Flat Pulsing Pink Dot Builder (replaces 3D teardrop pin) ---
-      function buildPulsingDot(containerEl, isClickable = true) {
+      // Every tracked city pulses pink to show it can be tapped.
+      // When selected, it switches to a crisp steady ring + larger dot.
+      function buildPulsingDot(containerEl) {
         if (!containerEl) return;
         containerEl.innerHTML = "";
 
+        // Core pink circle
         const dot = document.createElement("a-circle");
-        dot.setAttribute("radius", "0.022");
+        dot.classList.add("dot-core");
+        dot.setAttribute("radius", "0.026");
         dot.setAttribute("position", "0 0 0.002");
         dot.setAttribute(
           "material",
-          "color: #ec408d; shader: flat; side: double; transparent: true; opacity: 0.95;"
+          "color: #ec408d; shader: flat; side: double; transparent: true; opacity: 0.96;"
         );
         containerEl.appendChild(dot);
 
-        if (isClickable) {
-          const pulse = document.createElement("a-ring");
-          pulse.setAttribute("radius-inner", "0.026");
-          pulse.setAttribute("radius-outer", "0.044");
-          pulse.setAttribute("position", "0 0 0.001");
-          pulse.setAttribute(
-            "material",
-            "color: #ec408d; shader: flat; side: double; transparent: true; opacity: 0.75;"
-          );
-          pulse.setAttribute(
-            "animation__scale",
-            "property: scale; from: 0.9 0.9 1; to: 1.85 1.85 1; dur: 1100; loop: true; easing: easeOutQuad;"
-          );
-          pulse.setAttribute(
-            "animation__fade",
-            "property: material.opacity; from: 0.75; to: 0.0; dur: 1100; loop: true; easing: easeOutQuad;"
-          );
-          containerEl.appendChild(pulse);
+        // White border ring (visible when selected)
+        const activeRing = document.createElement("a-ring");
+        activeRing.classList.add("dot-active-ring");
+        activeRing.setAttribute("radius-inner", "0.031");
+        activeRing.setAttribute("radius-outer", "0.043");
+        activeRing.setAttribute("position", "0 0 0.003");
+        activeRing.setAttribute(
+          "material",
+          "color: #ffffff; shader: flat; side: double; transparent: true; opacity: 0.95;"
+        );
+        activeRing.setAttribute("visible", "false");
+        containerEl.appendChild(activeRing);
+
+        // Outer pulsing pink halo (visible while tracked & selectable)
+        const pulse = document.createElement("a-ring");
+        pulse.classList.add("dot-pulse");
+        pulse.setAttribute("radius-inner", "0.030");
+        pulse.setAttribute("radius-outer", "0.052");
+        pulse.setAttribute("position", "0 0 0.001");
+        pulse.setAttribute(
+          "material",
+          "color: #ec408d; shader: flat; side: double; transparent: true; opacity: 0.8;"
+        );
+        pulse.setAttribute(
+          "animation__scale",
+          "property: scale; from: 0.85 0.85 1; to: 1.9 1.9 1; dur: 1100; loop: true; easing: easeOutQuad;"
+        );
+        pulse.setAttribute(
+          "animation__fade",
+          "property: material.opacity; from: 0.85; to: 0.0; dur: 1100; loop: true; easing: easeOutQuad;"
+        );
+        containerEl.appendChild(pulse);
+      }
+
+      function setDotState(pinId, isSelected) {
+        const containerEl = document.getElementById(pinId);
+        if (!containerEl) return;
+        const pulse = containerEl.querySelector(".dot-pulse");
+        const activeRing = containerEl.querySelector(".dot-active-ring");
+        const core = containerEl.querySelector(".dot-core");
+        if (pulse && pulse.object3D) pulse.object3D.visible = !isSelected;
+        if (activeRing && activeRing.object3D) activeRing.object3D.visible = isSelected;
+        if (core && core.object3D) {
+          const s = isSelected ? 1.18 : 1.0;
+          core.object3D.scale.set(s, s, 1);
         }
       }
 
-      function buildDashedLines(containerEl, origin, targets) {
+function buildDashedLines(containerEl, origin, targets) {
         const group = new THREE.Group();
         const mat = new THREE.LineDashedMaterial({
           color: 0x222222,
@@ -843,11 +874,12 @@
         return canvas;
       }
 
-      // --- UI & Manual Town Selector ---
+      // --- UI & Manual City Selection (Tap Pulsing Pink Dots) ---
       const LOST_GRACE_MS = 350;
+      const TAP_RADIUS_PX = 56; // generous touch radius for mobile tapping
       const visibleTargets = new Set();
-      let activeTargetIdx = null;
-      let activeTownIndexByTarget = {}; // remembers last selected town per multi-town target
+      let selectedTargetIdx = null;
+      let selectedTownIdx = null;
       let lostTimer = null;
 
       const barWrap = document.getElementById("town-bar-wrap");
@@ -884,106 +916,166 @@
         });
       }
 
-      function showTargetTown(targetIdx, townIdx) {
+      function updateAllDots() {
+        Object.entries(TARGETS).forEach(([idxStr, towns]) => {
+          const idx = Number(idxStr);
+          towns.forEach((town, i) => {
+            const isSel = idx === selectedTargetIdx && i === selectedTownIdx;
+            setDotState(town.pinId, isSel);
+          });
+        });
+      }
+
+      function hideBottomBar() {
+        barWrap.classList.remove("visible");
+        barWrap.setAttribute("aria-hidden", "true");
+        barWrap.innerHTML = "";
+      }
+
+      function renderSingleBottomBar(town) {
+        barWrap.innerHTML = "";
+        if (!town) {
+          hideBottomBar();
+          return;
+        }
+
+        const isDuplicateTitle =
+          !town.title || town.title.trim().toLowerCase() === town.badge.trim().toLowerCase();
+        const canOpenDetails = town.allowDetails !== false;
+
+        const card = document.createElement("div");
+        card.className = "town-bar" + (canOpenDetails ? " clickable" : "");
+        if (canOpenDetails) {
+          card.setAttribute("role", "button");
+          card.setAttribute("aria-label", `View ${town.badge} details`);
+          card.addEventListener("click", () => openDetailsModal(town));
+        }
+
+        const main = document.createElement("div");
+        main.className = "bar-main";
+
+        const pill = document.createElement("span");
+        pill.className = "pill";
+        pill.textContent = town.badge;
+        main.appendChild(pill);
+
+        if (!isDuplicateTitle) {
+          const title = document.createElement("span");
+          title.className = "bar-title";
+          title.textContent = town.title;
+          main.appendChild(title);
+        }
+
+        const dates = document.createElement("span");
+        dates.className = "bar-dates";
+        dates.textContent = isDuplicateTitle ? town.dates : `•  ${town.dates}`;
+        main.appendChild(dates);
+
+        card.appendChild(main);
+
+        if (canOpenDetails) {
+          card.insertAdjacentHTML(
+            "beforeend",
+            `<svg class="bar-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M8 9l4-4 4 4M8 15l4 4 4-4" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>`
+          );
+        }
+
+        barWrap.appendChild(card);
+        barWrap.classList.add("visible");
+        barWrap.setAttribute("aria-hidden", "false");
+      }
+
+      function clearSelection() {
+        hideAllOverlays();
+        selectedTargetIdx = null;
+        selectedTownIdx = null;
+        updateAllDots();
+        hideBottomBar();
+      }
+
+      function selectCity(targetIdx, townIdx) {
         const towns = TARGETS[targetIdx];
         if (!towns || !towns[townIdx]) return;
 
-        activeTargetIdx = targetIdx;
-        activeTownIndexByTarget[targetIdx] = townIdx;
+        // Tapping the already-selected dot closes its cards & bottom bar
+        if (selectedTargetIdx === targetIdx && selectedTownIdx === townIdx) {
+          clearSelection();
+          return;
+        }
 
-        // Only expand the selected town's card cluster; all pins on the target stay visible
+        selectedTargetIdx = targetIdx;
+        selectedTownIdx = townIdx;
+
         hideAllOverlays();
         setGroupVisible(towns[townIdx].groupId, true);
-
-        renderBottomBars(targetIdx, towns, townIdx);
+        updateAllDots();
+        renderSingleBottomBar(towns[townIdx]);
       }
 
-      function clearActiveTarget() {
-        hideAllOverlays();
-        activeTargetIdx = null;
-        barWrap.classList.remove("visible");
-        barWrap.setAttribute("aria-hidden", "true");
-      }
+      // Reliable screen-space tap detector for visible pulsing pink dots
+      function handleScreenTap(ev) {
+        // Ignore taps inside the bottom bar or open details modal
+        if (modal.classList.contains("open")) return;
+        if (ev.target.closest("#town-bar-wrap") || ev.target.closest("#detail-modal")) return;
+        if (visibleTargets.size === 0) return;
 
-      function renderBottomBars(targetIdx, towns, selectedTownIdx) {
-        barWrap.innerHTML = "";
-        const isMulti = towns.length > 1;
+        const sceneEl = document.querySelector("a-scene");
+        const camera = sceneEl && sceneEl.camera;
+        if (!camera) return;
 
-        towns.forEach((town, i) => {
-          const isSelected = i === selectedTownIdx;
-          const isDuplicateTitle =
-            !town.title || town.title.trim().toLowerCase() === town.badge.trim().toLowerCase();
-          const canOpenDetails = town.allowDetails !== false;
+        const pt = ev.changedTouches ? ev.changedTouches[0] : ev;
+        const tapX = pt.clientX;
+        const tapY = pt.clientY;
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        const worldPos = new THREE.Vector3();
 
-          const card = document.createElement("div");
-          let cls = "town-bar";
-          if (isMulti) cls += " multi" + (isSelected ? " active" : "");
-          if (isMulti || canOpenDetails) cls += " clickable";
-          card.className = cls;
-          card.setAttribute("role", "button");
-          card.setAttribute(
-            "aria-label",
-            isMulti && !isSelected ? `Show ${town.badge}` : `View ${town.badge} details`
-          );
+        let bestMatch = null;
+        let bestDist = TAP_RADIUS_PX;
 
-          card.addEventListener("click", () => {
-            if (isMulti && !isSelected) {
-              // Switch to this town's independent card cluster
-              showTargetTown(targetIdx, i);
-            } else if (canOpenDetails) {
-              openDetailsModal(town);
+        visibleTargets.forEach((tIdx) => {
+          const towns = TARGETS[tIdx];
+          if (!towns) return;
+          towns.forEach((town, townIdx) => {
+            const pinEl = document.getElementById(town.pinId);
+            if (!pinEl || !pinEl.object3D) return;
+
+            pinEl.object3D.getWorldPosition(worldPos);
+            worldPos.project(camera);
+
+            // Ignore dots behind the camera
+            if (worldPos.z < -1 || worldPos.z > 1) return;
+
+            const screenX = (worldPos.x * 0.5 + 0.5) * w;
+            const screenY = (-worldPos.y * 0.5 + 0.5) * h;
+            const dist = Math.hypot(tapX - screenX, tapY - screenY);
+
+            if (dist < bestDist) {
+              bestDist = dist;
+              bestMatch = { tIdx, townIdx };
             }
           });
-
-          const main = document.createElement("div");
-          main.className = "bar-main";
-
-          const pill = document.createElement("span");
-          pill.className = "pill";
-          pill.textContent = town.badge;
-          main.appendChild(pill);
-
-          if (!isMulti && !isDuplicateTitle) {
-            const title = document.createElement("span");
-            title.className = "bar-title";
-            title.textContent = town.title;
-            main.appendChild(title);
-          }
-
-          if (!isMulti) {
-            const dates = document.createElement("span");
-            dates.className = "bar-dates";
-            dates.textContent = isDuplicateTitle ? town.dates : `•  ${town.dates}`;
-            main.appendChild(dates);
-          }
-
-          card.appendChild(main);
-
-          if (canOpenDetails && (!isMulti || isSelected)) {
-            card.insertAdjacentHTML(
-              "beforeend",
-              `<svg class="bar-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M8 9l4-4 4 4M8 15l4 4 4-4" stroke-linecap="round" stroke-linejoin="round" />
-              </svg>`
-            );
-          }
-
-          barWrap.appendChild(card);
         });
 
-        barWrap.classList.add("visible");
-        barWrap.setAttribute("aria-hidden", "false");
+        if (bestMatch) {
+          selectCity(bestMatch.tIdx, bestMatch.townIdx);
+        }
       }
 
       // --- Initialise Targets & Assets ---
       document.addEventListener("DOMContentLoaded", async () => {
         await document.fonts.ready;
-        hideAllOverlays();
+        clearSelection();
+
+        // Listen for taps on the viewport (works reliably across iOS/Android with MindAR)
+        document.addEventListener("pointerup", handleScreenTap);
 
         Object.entries(TARGETS).forEach(([idxStr, towns]) => {
           const idx = Number(idxStr);
           towns.forEach((town) => {
-            buildPulsingDot(document.getElementById(town.pinId), town.allowDetails !== false);
+            buildPulsingDot(document.getElementById(town.pinId));
             buildDashedLines(document.getElementById(town.linesId), town.pinPos, town.lineTargets);
 
             const infoEl = document.getElementById(town.infoPlaneId);
@@ -1005,15 +1097,20 @@
             lostTimer = null;
             visibleTargets.add(idx);
 
-            const savedTownIdx = activeTownIndexByTarget[idx] || 0;
-            showTargetTown(idx, savedTownIdx);
+            // If we locked onto a different target than the currently selected one, reset
+            // so cards & bottom bar only show after the user manually taps a pulsing pink dot.
+            if (selectedTargetIdx !== null && selectedTargetIdx !== idx) {
+              clearSelection();
+            } else {
+              updateAllDots();
+            }
           });
 
           targetEl.addEventListener("targetLost", () => {
             visibleTargets.delete(idx);
             if (visibleTargets.size === 0) {
               clearTimeout(lostTimer);
-              lostTimer = setTimeout(clearActiveTarget, LOST_GRACE_MS);
+              lostTimer = setTimeout(clearSelection, LOST_GRACE_MS);
             }
           });
         });
